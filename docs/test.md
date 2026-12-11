@@ -98,3 +98,10 @@
 | AccountManager_0.2.1_x64-setup.exe | 3694290 | 3d34a175e08e147b72afe73a9758808fcc586e1586100c2237da5a7d1b404cad |
 
 下载入口：[v0.2.1 预发布版本](https://github.com/qiqi0522/google-account-manager/releases/tag/v0.2.1)。预发布不表示 PR 已合并；安装包未进行代码签名。
+
+## 0.2.1 README 展示与文档检查（2026-12-12）
+
+- 使用隔离的浏览器 IPC 演示数据补拍 5 张图片，覆盖账号工作台、2FA、导入预览、加密迁移导出与 46 个品牌平台目录；8 个账号全部虚构，未读取本机账号数据库或系统剪贴板。
+- 展示截图来自当前 0.2.1 界面，页面未捕获到脚本错误；检查品牌图片均已加载，导入预览和迁移包导出按钮状态正常。
+- 使用 GitHub Markdown API 渲染 README，核对 5 张展示图、24 个本地文档及图片链接、3 个页内链接；1280px 桌面和 390px 手机预览均无页面横向溢出。
+- `npm run check`、`npm run build`、`npm run scan:secrets` 和 `git diff --check` 通过。本轮仅更新文档与展示图片，应用版本维持 0.2.1。

@@ -27,7 +27,7 @@
 
 ## 验证限制
 
-界面使用 IPC 与原生事件测试替身；实际 CSV/XLSX、SQLite、加密和 Windows DPAPI 由 Rust 测试使用虚构账号与临时文件验证。没有读取、导出或登录真实 Google 账号，没有为测试改写用户系统剪贴板。原生系统文件对话框和完整安装器升级未自动点击验证。兼容 Excel .xlsx 与 CSV，不支持旧版 .xls；Excel 仅第一工作表且账号区域要求文本。远端 CI、独立评审、提交合并和对外发布未执行。
+界面使用 IPC 与原生事件测试替身；实际 CSV/XLSX、SQLite、加密和 Windows DPAPI 由 Rust 测试使用虚构账号与临时文件验证。没有读取、导出或登录真实 Google 账号，没有为测试改写用户系统剪贴板。原生系统文件对话框和完整安装器升级未自动点击验证。兼容 Excel .xlsx 与 CSV，不支持旧版 .xls；Excel 仅第一工作表且账号区域要求文本。以上为本地验证记录；后续 GitHub 上传已触发远端 CI，最终状态见 [PR #1](https://github.com/qiqi0522/google-account-manager/pull/1)。独立评审、主分支合并和 Release 发布尚未执行。
 
 上一版本报告：[0.1.3](history/test-report-v0.1.3.md)。示例界面截图使用 example.com 虚构账号。
 

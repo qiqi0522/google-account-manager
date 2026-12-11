@@ -113,7 +113,7 @@ npm.cmd run tauri -- build
 
 Playwright 使用本机 Microsoft Edge。界面测试通过浏览器 IPC 测试替身验证交互，真实 SQLite、加密和 TOTP 由 Rust 集成测试覆盖。`build.cmd` 执行检查、测试并生成本地制品；构建不等于对外发布。安装包没有购买代码签名证书，首次分发可能显示发布者未验证。
 
-Git Hook 已配置为 `.githooks`。使用 GitHub Flow，当前功能分支 `feature/gav-001-desktop`。所有代码合入共享主干前仍需独立评审与 CI；源码已上传至私有 GitHub 仓库，当前实现通过功能分支提交；合入主干仍需独立评审和 CI。版本化迁移见 `src-tauri/migrations/`，回滚和交付操作见 [运行说明](docs/operations.md)。
+Git Hook 已配置为 `.githooks`。使用 GitHub Flow，当前功能分支 `feature/gav-001-desktop`。所有代码合入共享主干前仍需独立评审与 CI；源码已上传至公开 GitHub 仓库，当前实现通过功能分支提交；合入主干仍需独立评审和 CI。版本化迁移见 `src-tauri/migrations/`，回滚和交付操作见 [运行说明](docs/operations.md)。
 
 ## 项目结构
 
@@ -142,6 +142,8 @@ release/                本机构建制品（不入 Git）
 
 ## GitHub 协作
 
-仓库：https://github.com/qiqi0522/google-account-manager （私有）。完整实现位于 `feature/gav-001-desktop`；`main` 先建立说明和忽略规则作为评审基线。首次完整桌面应用按初始化需求整体提交，后续迭代使用小范围功能 PR。
+仓库：https://github.com/qiqi0522/google-account-manager （公开）。完整实现位于 `feature/gav-001-desktop`；`main` 先建立说明和忽略规则作为评审基线。首次完整桌面应用按初始化需求整体提交，后续迭代使用小范围功能 PR。
+
+已邀请 `qingyu6688` 以写入权限参与开发，对方接受邀请后可推送功能分支。`main` 启用 PR、CI 和独立评审保护；首次实现见 [PR #1](https://github.com/qiqi0522/google-account-manager/pull/1)。
 
 源码、测试、锁文件、迁移、CI 和文档随仓库上传。账号数据库、Excel / CSV 账号文件、本地备份、构建目录与安装包不进入 Git；需要构建时运行 `build.cmd`。本机 `release/` 制品继续保留。

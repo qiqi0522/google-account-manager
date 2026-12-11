@@ -1,102 +1,123 @@
-# 账号管家 · Google Edition
+# 账号管家
 
-使用当前电脑的 Tauri / Node.js / Rust 环境创建的 Windows 桌面项目。首版集中管理 Google / Gmail / Google Workspace 账号，并提供对应的本地 2FA 验证器。数据以 SQLite 文件保存在电脑上，无需安装数据库服务。
+把邮箱、网站账号和动态验证码放在同一个本地工作台。
 
-界面参考用户指定作品第一张图的首个方案：暖灰背景、黑色导航、青柠绿点缀、橄榄绿与蜜桃色柔和渐变。
+面向 Windows 的桌面账号管理工具，集中保存登录资料、备用邮箱、2FA 密钥与备注。支持国内外常用平台，内置 46 个品牌图标；账号数据加密保存在当前电脑，打开即可使用，无需安装数据库服务。
 
-## 直接使用
+[下载 Windows 版](https://github.com/qiqi0522/google-account-manager/releases/tag/v0.2.1) · [快速上手](#快速上手) · [界面展示](#界面展示) · [用户手册](docs/user-manual.md) · [更新记录](docs/changelog.md)
 
-构建完成后的本地程序在 `release/AccountManager.exe`，安装包在 `release/` 下以 `-setup.exe` 结尾。当前版本只在本地使用，启动后直接进入账号工作台。保险库登录页面、主密码校验及相关登录接口已经删除。软件未预装真实账号。
+![账号工作台：平台分类、账号概览、卡片与登录详情](docs/screenshots/dashboard.png)
 
-1. 复制一行或多行账号文本。
-2. 软件自动识别符合格式的剪贴板内容并弹出导入预览。
-3. 检查预览、错误行号、重复数量，选择新账号分组和重复处理方式。
-4. 点击 **确认导入**。
-5. 点击账号查看资料、复制密码或验证码；进入 **2FA 验证器** 查看全部已设置密钥的账号。
+> 展示图片使用虚构账号和测试验证码，不包含真实登录资料。
 
-支持的导入格式（以下仅为虚构示例和公开测试密钥）：
+## 下载与安装
+
+当前版本为 **v0.2.1 预发布版**，提供 Windows x64 程序。
+
+| 文件 | 用途 |
+| --- | --- |
+| [下载安装包](https://github.com/qiqi0522/google-account-manager/releases/download/v0.2.1/AccountManager_0.2.1_x64-setup.exe) | 运行安装向导，安装到电脑后使用 |
+| [下载直接运行版](https://github.com/qiqi0522/google-account-manager/releases/download/v0.2.1/AccountManager.exe) | 下载 `AccountManager.exe` 后直接启动 |
+| [SHA256 校验文件](https://github.com/qiqi0522/google-account-manager/releases/download/v0.2.1/SHA256SUMS.txt) | 核对下载文件是否完整 |
+
+运行需要 WebView2 Runtime。安装包与主程序尚未进行代码签名。所有版本和附件见 [GitHub Releases](https://github.com/qiqi0522/google-account-manager/releases)。
+
+## 能做什么
+
+| 功能 | 说明 |
+| --- | --- |
+| 多平台账号 | 18 个邮箱服务商、28 个网站及应用平台，另有“其他”分类；邮箱按域名识别，网站支持邮箱、手机号或用户名 |
+| 账号工作台 | 卡片与列表切换，按平台、分组和状态筛选，支持搜索、收藏、备注及多种排序 |
+| 本地 2FA | 标准 TOTP，SHA1 / 6 位 / 30 秒；验证码在本地生成，显示倒计时，点击即可复制 |
+| 批量导入 | 支持剪贴板、手动粘贴、Excel 和 CSV；先预览有效、重复及错误记录，确认后才保存 |
+| 快捷复制 | 复制账号、密码、备用邮箱、验证码，或一次复制账号与密码；密码可短暂显示 |
+| 导出与迁移 | 导出全部账号或当前筛选结果，支持 Excel、CSV 与带口令的加密迁移包 `.gamx` |
+| 本机备份 | 加密数据库备份与恢复，恢复前自动保留当前数据库快照；提供本地诊断日志 |
+
+同一个邮箱可以分别保存为 ChatGPT、GitHub 等不同网站的登录账号，按“平台 + 登录账号”区分。软件启动后直接进入工作台，不设置应用主密码；系统保护范围见下方[数据与备份](#数据与备份)。
+
+## 界面展示
+
+### 本地 2FA 验证器
+
+集中查看已录入密钥的账号，一眼看到验证码和剩余时间。系统时间需要准确，才可生成正确验证码。
+
+![2FA 验证器：多平台动态验证码与倒计时](docs/screenshots/authenticator.png)
+
+### 批量导入与预览
+
+导入前核对平台、账号及格式错误，可选择跳过重复记录，或更新已有账号的登录资料；支持统一设置新账号分组。
+
+![批量导入：有效记录、重复记录、格式错误与平台预览](docs/screenshots/import.png)
+
+### 加密导出与跨电脑迁移
+
+换电脑时导出带口令的 `.gamx` 迁移包，再到新电脑导入。也可选择 Excel 或 CSV，用于整理全部账号或当前筛选结果。
+
+![加密迁移包导出：文件格式、导出范围与口令确认](docs/screenshots/export.png)
+
+### 国内外常用平台
+
+Google、Microsoft、QQ 邮箱、网易邮箱、Proton 等邮箱服务商，以及微信、QQ、抖音、淘宝、Facebook、YouTube、WhatsApp、Instagram、ChatGPT、GitHub 等网站及应用均已收录。侧边栏按常用大型平台优先排列，显示当前视图中的账号数量；品牌图标随程序打包，离线可用。
+
+![平台图标目录：国内外邮箱服务商、网站及应用平台](docs/screenshots/platform-icons.png)
+
+完整目录、分类规则与品牌资源来源见 [平台图标说明](docs/平台图标说明.md)。平台顺序为预设的常用顺序，不是实时用户量排行榜。
+
+## 快速上手
+
+1. 启动软件，点击“添加账号”。邮箱可自动识别服务商；网站账号先选择对应平台，再填写邮箱、手机号或用户名。
+2. 填写密码、备用邮箱、分组及备注；已有 2FA 密钥时一并录入，即可在“2FA 验证器”查看动态验证码。
+3. 需要批量添加时，点击“导入文件”选择 Excel / CSV，或复制四段格式的账号文本。核对预览后点击“确认导入”。
+4. 点击账号卡片，在右侧查看和复制登录资料；常用账号可收藏，也可切换列表批量查看。
+5. 在“设置与备份”保留本机备份；需要换电脑时，从“导出”选择“加密迁移包”，设置并妥善保存口令。
+
+| 快捷键 | 操作 |
+| --- | --- |
+| `Ctrl + F` | 定位搜索框 |
+| `Ctrl + N` | 添加账号 |
+| `Esc` | 关闭弹窗、清空搜索或关闭详情，按当前界面状态处理 |
+| `Ctrl + Enter` | 保存正在编辑的详情备注 |
+
+表格模板、四段文本格式、复制选项与完整操作步骤见 [用户使用手册](docs/user-manual.md)。软件管理录入的资料，不自动登录或注册平台账号，也不检查账号是否可用、修改平台端的 2FA 设置。
+
+## 数据与备份
+
+账号数据存放在当前 Windows 用户的本地目录，可在“设置与备份”查看实际路径：
 
 ```text
-alice@example.com----Demo-Password-Only!----backup@example.com----JBSW Y3DP EHPK 3PXP
-bob@example.com----Another-Demo-Password!--------
+%LOCALAPPDATA%\com.local.googleaccountvault\
+  accounts.db             本地账号数据库
+  backups\                恢复前保留的数据库快照
+  logs\diagnostics.log    本地诊断日志
 ```
 
-严格四段，分隔符是四个 ASCII 短横线 `----`。备用邮箱、2FA 密钥可为空。密钥允许分组空格和小写，会规范化为 Base32。密码按原字符保留，包括前后空格和反斜杠；不会把 Markdown 的 `\*` 自动改成 `*`。密码本身含 `----` 时请手动添加。每次导入最多 2 MiB / 5000 行，单库最多 5000 个账号。
+- **字段加密**：SQLite 保存账号数据，登录账号、密码、备用邮箱、2FA 密钥、备注、分组、状态与收藏以 AES-256-GCM 密文保存。随机加密密钥由当前 Windows 用户的 DPAPI 保护，无应用主密码；记录 ID 参与认证，密文篡改会被拒绝。
+- **数据库边界**：表结构、随机 UUID、HMAC 索引和 UTC 时间戳仍可见，属于应用层字段加密，并非 SQLCipher 整库加密。已解锁电脑上的恶意程序、进程转储和交换文件不在此加密保护范围内。
+- **显示与复制**：密码显示 15 秒后隐藏；复制内容排除在 Windows 剪贴板历史与云同步之外，30 秒后仅在剪贴板仍为本次复制值时清除。第三方剪贴板工具可能不遵守排除标记，程序退出后不再执行清理定时器。
+- **备份与迁移**：本机备份绑定创建它的 Windows 用户和电脑；跨电脑使用带口令的 `.gamx` 迁移包。Excel / CSV 导出包含明文密码与 2FA 密钥，请保存在可信位置。
+- **本地诊断**：日志只记录错误类别、位置与系统原因，不包含账号、密码、密钥、备注或剪贴板内容；超过 1 MiB 自动轮转。
 
-重复策略默认为跳过；选择更新时，修改登录密码、备用邮箱和 2FA 密钥，保留原来的分组、备注、状态与收藏。更新记录中的空备用邮箱或空密钥会清除原值。错误行跳过，有效行作为一个事务保存，失败整体回滚。预览最多展示前 100 行的邮箱去重列表。
+0.1.1、0.1.2、0.1.3 的 Windows 本地模式数据库及备份可继续使用，现有数据目录和 schema v2 保持兼容。0.1.0 的早期主密码格式不直接支持，遇到时会拒绝操作并保留现有数据。详细实现与恢复步骤见 [数据库设计](docs/database.md)、[设计文档](docs/design.md) 和 [部署说明](docs/deploy.md)。
 
-## 自动识别剪贴板
+## 本地开发
 
-软件运行时默认开启。复制包含至少一条有效四段账号的文本后，自动弹出导入预览；确认前不写入数据库。软件在后台或最小化时，识别到账号会尝试显示主窗口。普通文本、空内容、全部无效的文本不会自动弹窗；有效与无效行混合时，预览显示错误行号。
+技术栈：**Tauri 2 + React 19 + TypeScript + Vite + Rust + SQLite**。
 
-同一份已提示的内容不会因定时检测、再次复制或取消而反复弹出，直到识别并提示了另一份可导入内容；重启后会重新检查当前剪贴板。当前导入预览或其他编辑/恢复弹窗打开时暂缓识别，关闭后检查最新内容。预览绑定固定快照，弹窗期间更改剪贴板不会改变本次确认保存的内容。密码和 2FA 种子只保留在 Rust 待确认内存中，不随识别通知发送给界面，不写入日志。
+需要 Windows x64、Node.js 24、Rust、Visual Studio 2022 C++ 生成工具和 WebView2 Runtime。项目通过 `rust-toolchain.toml` 锁定 Rust 1.100.1，依赖版本由 `package-lock.json` 与 `src-tauri/Cargo.lock` 锁定。CI 使用 Node.js 24.24.0，本机环境记录见 [环境说明](docs/environment.md)。
 
-程序关闭后不监听剪贴板。手动按钮可随时重新读取同一份内容。原生变化通知每 500 毫秒检查系统序号，界面每秒作一次占用重试，因此正常情况下约一秒内出现预览；Windows 可能限制后台窗口抢占焦点，内容仍会显示在软件窗口中。
-
-## 复制资料用于登录
-
-默认使用卡片展示账号，工具栏可切换 **卡片 / 列表**，并记住显示偏好。点击卡片或列表中的账号，在右侧 **登录快捷复制** 区点击 **复制账号** 或 **复制密码**，然后切换到 Google 登录页面粘贴。编辑、删除也集中在右侧详情区，卡片和列表不重复放这些按钮。
-
-**更多** 菜单提供复制备用邮箱、复制验证码、复制账号与密码（以一个制表符分隔）及复制完整账号。完整账号沿用四段格式，包含登录密码和 2FA 密钥。复制操作在 Rust 内解密并写入系统剪贴板，不把密码或种子发送到列表界面。写入后读回校验成功才显示对应成功提示。
-
-从本软件复制完整账号不会触发自动导入。每次复制后 30 秒按需清理，重复复制会重新开始计时。当前验证码在复制时实时生成，避免使用界面上已过期的旧值。本软件提供资料复制，由用户在登录页自行粘贴，不自动向第三方提交凭据。
-
-## Excel 与 CSV 导入导出
-
-点击 **导入文件** 选择 `.xlsx` 或 `.csv`（兼容误写的 `.cvs` 扩展名），检查预览后确认保存。Excel 读取第一个工作表。支持中英文表头、任意列顺序，至少包含邮箱和密码；无表头文件按以下顺序读取：
-
-`邮箱,密码,备用邮箱,2FA密钥,分组,状态,备注,收藏,平台`
-
-可选字段缺省时使用空值 / 正常 / 未收藏 / Google。状态支持 `active/attention/disabled` 或 `正常/待检查/停用`，收藏支持 `是/否`、`true/false`、`1/0`。Excel 单元格请使用文本类型，避免数字密码丢失前导零；公式、数值、日期单元格会拒绝导入，请核对后转为纯文本。CSV 支持 UTF-8、带 BOM 的 UTF-16 和 GB18030，支持逗号、引号及备注中的换行。密码原样保留，CSV 中含 `----` 的密码也能导入。
-
-每个文件最多 32 MiB / 5000 条账号；Excel 账号区域须在前 5001 行和 64 列内（含表头），解压总量不超过 64 MiB。新账号分组留空时保留文件中的分组，填写则统一使用指定分组；重复更新沿用现有的保留管理信息策略。导入预览绑定内存快照，确认前不写数据库，之后修改原文件不会改变本次导入。
-
-点击 **导出**，选择 Excel / CSV、全部账号或当前筛选结果，然后选择保存位置。导出包含密码与 2FA 密钥，是明文交换文件；本机加密备份仍在“设置与备份”中。Excel 按文本写入；CSV 使用 UTF-8 BOM，并对可能成为公式的单元格加单引号保护。保留最后一列“格式版本”，重新导入本软件时会准确还原这些字符。导出采用同目录临时文件和原子替换，失败不会截断已有目标文件。无需安装 Excel 或连接网络。
-
-## 已实现
-
-- 自动识别剪贴板账号并弹出预览，确认后批量导入；保留手动读取和粘贴。
-- 账号新增、编辑、删除确认、分组、状态、备注、收藏与搜索。
-- 独立 2FA 页面，标准 TOTP SHA1 / 6 位 / 30 秒，本地计算并显示倒计时。
-- 卡片 / 列表切换，默认卡片；右侧详情集中提供复制、编辑、删除，更多菜单支持备用邮箱、动态验证码、账号与密码、完整四段账号。
-- Excel (.xlsx) 和 CSV (.csv) 文件导入、预览确认、导出全部账号或当前筛选结果（含所有页）。
-- 直接启动工作台，无主密码页面、手动锁定或自动锁定。
-- 密码显式显示 15 秒后隐藏；复制内容 30 秒后检查，剪贴板仍是本次复制值才清除。
-- 本机加密数据库备份恢复，无需主密码，恢复前自动保留原库快照。
-- 单实例运行，平台字段已预留，首版只接受 Google。
-
-## 数据库与安全边界
-
-默认位置：
-
-```text
-%LOCALAPPDATA%\com.local.googleaccountvault\accounts.db
-```
-
-也可以在“设置与备份”查看实际绝对路径。恢复前的原库快照放在同目录 `backups/`。
-
-这是 **SQLite + 应用层字段加密**。账号的邮箱、密码、备用邮箱、2FA 密钥、备注、分组、状态与收藏整体以 AES-256-GCM 密文保存。SQLite 表结构、随机 UUID、HMAC 邮箱索引、UTC 时间戳可见；并非把整个 SQLite 文件头也加密的 SQLCipher。随机加密密钥由当前 Windows 用户的 DPAPI 自动保护和读取，无应用主密码；记录 ID 参与认证，密文篡改会被拒绝。实现详见 [设计文档](docs/requirements-and-design.md)。
-
-系统时间需要准确，才可生成正确验证码。Windows 剪贴板历史、剪贴板云同步、进程转储、交换文件及已解锁电脑上的恶意程序不在本应用的加密保护范围内。程序关闭后不会继续执行剪贴板清理定时器。当前版本的本机备份绑定创建它的 Windows 用户和电脑，不能作为跨电脑迁移包。正式使用前建议先用虚构账号熟悉备份和恢复。
-
-本软件管理你录入的资料，不自动登录 Google、不注册账号、不检测账号是否能成功登录、不修改 Google 端的 2FA 设置。
-
-## 开发环境与运行
-
-本机已验证环境：Windows x64、Node.js 24.24.0、npm 11.21.3、Rust 1.100.1 MSVC、Visual Studio 2022 Build Tools、WebView2 Runtime。依赖版本由 `package-lock.json` 与 `src-tauri/Cargo.lock` 锁定。
-
-双击根目录 `start-dev.cmd` 启动开发模式。或在 PowerShell 执行：
+在项目根目录执行：
 
 ```powershell
-cd C:\Users\26614\Desktop\github\google-account-manager
-$env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"
 npm.cmd ci
 npm.cmd run tauri -- dev
 ```
 
-本机 Cargo 位于用户 `.cargo/bin`，运行脚本只为当前进程补充 PATH，不修改系统配置。开发模式 Vite 只监听 `127.0.0.1:1420`。`npm run dev` 单独启动的是前端页面，需要 Tauri 桌面服务才可实际操作本地账号。
+也可双击根目录的 `start-dev.cmd`。开发服务监听 `127.0.0.1:1420`；单独执行 `npm run dev` 只启动前端，实际账号读写依赖 Tauri 桌面服务。
 
-## 构建与验证
+### 检查与构建
+
+在项目根目录执行：
 
 ```powershell
 npm.cmd run check
@@ -106,36 +127,52 @@ cargo fmt --manifest-path src-tauri/Cargo.toml --check
 cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --locked -- -D warnings
 cargo test --manifest-path src-tauri/Cargo.toml --locked
 npm.cmd run scan:secrets
-npm.cmd audit
+npm.cmd audit --registry=https://registry.npmjs.org --audit-level=high
 cargo audit --file src-tauri/Cargo.lock
 npm.cmd run tauri -- build
 ```
 
-Playwright 使用本机 Microsoft Edge。界面测试通过浏览器 IPC 测试替身验证交互，真实 SQLite、加密和 TOTP 由 Rust 集成测试覆盖。`build.cmd` 执行检查、测试并生成本地制品；构建不等于对外发布。安装包没有购买代码签名证书，首次分发可能显示发布者未验证。
+也可运行 `build.cmd` 完成检查、测试和本地打包。Windows 制品由 GitHub Releases 分发，`release/` 与构建目录不进入源码仓库。
 
-Git Hook 已配置为 `.githooks`。使用 GitHub Flow，当前功能分支 `feature/gav-001-desktop`。所有代码合入共享主干前仍需独立评审与 CI；本次未推送或对外发布。版本化迁移见 `src-tauri/migrations/`，回滚和交付操作见 [运行说明](docs/operations.md)。
+Playwright 使用 Microsoft Edge，通过浏览器 IPC 测试替身验证交互；SQLite、加密与 TOTP 由 Rust 测试覆盖。验证记录见 [测试报告](docs/test.md)。
 
-## 项目结构
+### 项目结构
 
 ```text
 src/                     React / TypeScript 界面
-  components/            页面、列表和弹窗
-  hooks/                 会话与界面状态协调
-src-tauri/src/           Rust IPC、业务、加密和仓储
+  api/                   Tauri 桌面命令封装
+  components/            页面、账号卡片、详情与弹窗
+  hooks/                 筛选、验证码、操作与界面状态
+  types/                 公共数据类型
+src-tauri/src/           Rust IPC、业务、加密与仓储
 src-tauri/migrations/    SQLite 版本化迁移
+shared/platforms.json    前后端共用的平台识别规则
 tests/                  前端单元测试与界面流程测试
-scripts/                图标与密钥扫描工具
-docs/                   需求设计、测试报告、使用与运行说明
+scripts/                版本检查、敏感信息扫描与 Git Hook 配置
+docs/                   设计、使用、部署文档与展示截图
 .github/workflows/      Windows CI
-release/                本机构建制品（不入 Git）
+release/                本机构建制品，不入 Git
 ```
 
-维护者：当前项目所有者；联系方式沿用本项目的协作渠道。文档版本 0.1.4，更新日期 2026-12-11。
+## 文档与协作
 
-## 本地数据兼容
+| 文档 | 内容 |
+| --- | --- |
+| [用户使用手册](docs/user-manual.md) | 导入、复制、验证码、导出、备份与快捷键 |
+| [平台图标说明](docs/平台图标说明.md) | 平台目录、分类与品牌资源来源 |
+| [需求说明](docs/requirements.md) | 功能范围与验收标准 |
+| [设计文档](docs/design.md) | 架构、技术选型与设计决策 |
+| [数据库设计](docs/database.md) | 表结构、加密字段与迁移 |
+| [接口说明](docs/api.md) | 前端调用的桌面命令 |
+| [测试报告](docs/test.md) | 测试范围与验证记录 |
+| [部署说明](docs/deploy.md) | 构建、交付、备份恢复与回滚 |
+| [环境说明](docs/environment.md) | 本机环境实测记录 |
+| [更新记录](docs/changelog.md) | 版本变化 |
 
-0.1.1、0.1.2 与 0.1.3 的 Windows 本地模式数据库及备份可直接使用。0.1.3 已彻底移除应用主密码和旧版密码转换入口，不再直接打开 0.1.0 早期主密码格式的文件；遇到该格式会拒绝操作，不覆盖现有数据。已有本地数据库的路径和 schema v2 不变。旧程序及升级快照保留在交付说明列出的位置。
+通过 [Issues](https://github.com/qiqi0522/google-account-manager/issues) 反馈问题或建议；请勿在截图、日志附件或示例文件中放入真实登录资料。
 
-## 后续扩展
+`npm ci` 会启用 `.githooks`，提交前运行检查与测试；提交信息使用 `<类型>: <中文描述>`。版本号在 `package.json` 与 `src-tauri/Cargo.toml` 中同步更新，`npm run check` 校验一致性。当前实现位于 `feature/gav-001-desktop`，合入 `main` 需通过 PR、CI 与独立评审，见 [PR #1](https://github.com/qiqi0522/google-account-manager/pull/1)。
 
-多平台账号适配、独立的非账号 2FA 条目、`otpauth://` / 二维码导入与更多分类能力属于后续迭代。已有 `provider` 字段、独立 TOTP 模块和版本化数据库迁移可支持这些迭代。新平台接入需补充导入协议、输入校验、兼容迁移和测试。
+账号数据库、Excel / CSV 账号文件、`.gamx` 迁移包、本地备份和构建制品均不提交到 Git。后续计划包括独立的非账号 2FA 条目、`otpauth://` / 二维码导入，以及更多分类能力。
+
+文档维护：maorongkang@gmail.com。适用版本：0.2.1；更新日期：2026-12-12。

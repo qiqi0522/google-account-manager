@@ -1,0 +1,319 @@
+/* 账号区域：标题、状态标签、筛选工具栏、列表 */
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.section-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.section-heading p {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.table-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.filter-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  margin: 16px 0 18px;
+  border-bottom: 1px solid var(--line);
+}
+.status-tabs {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+.status-tab {
+  position: relative;
+  border: 0;
+  background: none;
+  height: 46px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.status-tab small {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(23, 25, 28, 0.07);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.status-tab:hover {
+  color: var(--ink);
+}
+.status-tab.active {
+  color: var(--ink);
+  font-weight: 600;
+}
+.status-tab.active::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+.status-tab.active small {
+  background: var(--ink);
+  color: #fff;
+}
+.filter-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+  flex-wrap: wrap;
+}
+/* 搜索框和分组下拉在工具栏里是紧凑胶囊，需要覆盖弹窗表单的通用样式 */
+.search-input {
+  display: flex;
+  flex-direction: row;
+  margin: 0;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 6px 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--muted);
+  transition:
+    border-color 0.18s,
+    background 0.18s;
+}
+.search-input:focus-within {
+  background: #fff;
+  border-color: rgba(23, 25, 28, 0.3);
+}
+.search-input input {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  width: 190px;
+  height: 100%;
+  padding: 0;
+  font-size: 14px;
+  color: var(--ink);
+}
+.search-input input:focus {
+  background: none;
+  box-shadow: none;
+}
+.search-input input::placeholder {
+  color: var(--faint);
+}
+.search-input input:focus-visible {
+  outline: none;
+}
+.search-input .icon-button {
+  width: 28px;
+  height: 28px;
+}
+.layout-toggle {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+}
+.layout-toggle button {
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.layout-toggle button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* 列表视图 */
+.table-scroll {
+  overflow-x: auto;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+td {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+tbody tr:hover td {
+  background: #fafbfc;
+}
+tbody tr.selected td {
+  background: #f4fadf;
+}
+.favorite-column {
+  width: 52px;
+}
+.favorite-button.is-favorite {
+  color: #8aa827;
+}
+.account-select {
+  border: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 4px 0;
+  min-width: 0;
+}
+.account-select strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+.account-select small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.date-cell {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* 空状态与分页 */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 52px 20px;
+  border-radius: var(--radius-lg);
+  border: 1.5px dashed var(--line-strong);
+  background: rgba(255, 255, 255, 0.55);
+}
+.empty-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--lime);
+  display: grid;
+  place-items: center;
+}
+.empty-state h3 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 16px 0 6px;
+}
+.empty-state p {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.empty-state > div:last-child:not(.empty-icon) {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 2px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.pagination > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pagination .round-button {
+  width: 36px;
+  height: 36px;
+}
+.pagination .num {
+  color: var(--ink);
+  font-weight: 600;
+}
+.kbd {
+  font-family: var(--font-display);
+  font-size: 11px;
+  color: var(--faint);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 1px 6px;
+  margin-right: 6px;
+  white-space: nowrap;
+}
+/* 列表的备注列：单行省略，多行备注合并显示，悬停看完整内容 */
+.notes-column {
+  width: 28%;
+}
+.notes-cell {
+  max-width: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.notes-cell > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notes-cell .is-empty {
+  color: var(--faint);
+}

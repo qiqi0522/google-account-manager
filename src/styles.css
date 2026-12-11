@@ -1,0 +1,60 @@
+@import "./styles-base.css";
+@import "./styles-shell.css";
+@import "./styles-accounts.css";
+@import "./styles-copy.css";
+@import "./styles-cards.css";
+@import "./styles-dialogs.css";
+
+/* 大屏：详情面板加宽 */
+@media (min-width: 1600px) {
+  .frame-body {
+    --detail-width: 380px;
+  }
+  .workspace {
+    padding-right: 28px;
+  }
+}
+
+/* 窗口较窄时：问候区独占一行，两张渐变卡片并排 */
+@media (max-width: 1320px) {
+  .overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hero {
+    grid-column: 1 / -1;
+  }
+  .glow-card {
+    min-height: 210px;
+  }
+  .status-chip {
+    display: none;
+  }
+}
+
+/* 接近最小窗口宽度（1080px）时收窄详情面板和导航 */
+@media (max-width: 1180px) {
+  .frame-body {
+    --detail-width: 300px;
+  }
+  .brand b {
+    display: none;
+  }
+  .nav-pill {
+    padding: 0 12px;
+  }
+  .search-input input {
+    width: 140px;
+  }
+  .code-copy strong {
+    font-size: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none;
+    animation: none;
+  }
+}

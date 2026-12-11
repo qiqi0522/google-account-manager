@@ -1,0 +1,393 @@
+/* 详情面板：深色渐变玻璃，对应参考图右侧浮层 */
+.detail-panel {
+  margin: 6px 12px 12px 0;
+  min-height: 0;
+  overflow-y: auto;
+  border-radius: var(--radius-xl);
+  padding: 20px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background:
+    radial-gradient(110% 55% at 0% 0%, rgba(176, 208, 72, 0.5), transparent 62%),
+    radial-gradient(90% 55% at 100% 100%, rgba(226, 122, 96, 0.68), transparent 66%),
+    linear-gradient(172deg, #262d15 0%, #414c26 36%, #574634 70%, #6f4135 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 24px 60px rgba(40, 40, 20, 0.28);
+}
+.detail-panel::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.25);
+}
+.detail-caption {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.62);
+}
+.detail-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.detail-head h3 {
+  flex: 1;
+  font-size: 17px;
+  font-weight: 600;
+}
+.glass-round {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: background 0.18s;
+}
+.glass-round:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+}
+.glass-round.danger:hover:not(:disabled) {
+  background: rgba(214, 84, 62, 0.65);
+}
+.glass-round.solid {
+  background: #111;
+  border-color: #111;
+}
+.glass-round.solid:hover {
+  background: #000;
+}
+.glass-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 12px;
+  color: #fff;
+  align-self: flex-start;
+}
+.glass-chip .dot {
+  background: var(--lime);
+}
+.detail-identity {
+  display: flex;
+  flex-direction: column;
+}
+.detail-email {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 4px 0 12px;
+  overflow-wrap: anywhere;
+}
+
+/* 验证码块 */
+.detail-totp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 16px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.code-copy {
+  border: 0;
+  background: none;
+  color: #fff;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+.code-copy strong {
+  font-size: 36px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  line-height: 1.15;
+}
+.code-copy svg {
+  opacity: 0.6;
+}
+.code-copy:hover:not(:disabled) svg {
+  opacity: 1;
+}
+.totp-ring {
+  width: 56px;
+  height: 56px;
+}
+.totp-ring circle {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.18);
+  stroke-width: 4;
+}
+.totp-ring .ring-value {
+  stroke: var(--lime);
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  transition: stroke-dashoffset 0.9s linear;
+}
+.totp-ring text {
+  fill: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: var(--font-display);
+}
+.detail-totp .code-progress {
+  grid-column: 1 / -1;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.detail-totp p {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.62);
+}
+.detail-totp.is-empty .code-copy strong {
+  opacity: 0.45;
+}
+
+/* 字段磁贴 */
+.detail-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.detail-field {
+  padding: 10px 10px 10px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.detail-field > span {
+  display: block;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+  margin-bottom: 2px;
+}
+.detail-field > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.detail-field strong {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.password-value {
+  font-family: var(--font-display);
+  letter-spacing: 0.5px;
+}
+.field-action {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+.field-action:hover:not(:disabled) {
+  background: var(--lime);
+  color: var(--ink);
+}
+.notes-text {
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.85);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.notes-text.is-empty {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* 备注就地编辑 */
+.notes-display {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 2px 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  border-radius: 8px;
+}
+.notes-display .notes-text {
+  flex: 1;
+  min-width: 0;
+}
+.notes-display svg {
+  margin-top: 3px;
+  opacity: 0.45;
+  flex-shrink: 0;
+}
+.notes-display:hover:not(:disabled) svg,
+.notes-display:focus-visible svg {
+  opacity: 1;
+  color: var(--lime);
+}
+.notes-editing textarea {
+  margin-top: 6px;
+  min-height: 88px;
+  font-size: 13px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.22);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+.notes-editing textarea:focus {
+  background: rgba(0, 0, 0, 0.3);
+  border-color: var(--lime);
+  box-shadow: 0 0 0 3px rgba(216, 243, 106, 0.25);
+}
+.notes-editing textarea::placeholder {
+  color: rgba(255, 255, 255, 0.45);
+}
+.notes-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.notes-hint {
+  flex: 1;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+}
+.field-action.confirm {
+  background: var(--lime);
+  color: var(--ink);
+}
+
+/* 底部快捷复制条 */
+.detail-copy-section h4 {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.62);
+  margin-bottom: 8px;
+}
+.login-copy-actions {
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.copy-shortcut {
+  flex: 1;
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  white-space: nowrap;
+  transition: background 0.18s;
+}
+.copy-shortcut:first-child {
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+}
+.copy-shortcut:not(:first-child):hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+}
+.copy-options {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 236px;
+  padding: 8px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: #fff;
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+}
+.copy-options-label {
+  display: block;
+  padding: 6px 10px 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.copy-options button {
+  width: 100%;
+  border: 0;
+  background: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  font-size: 14px;
+  text-align: left;
+}
+.copy-options button svg {
+  margin-top: 3px;
+  color: var(--muted);
+}
+.copy-options button:hover:not(:disabled) {
+  background: var(--surface-soft);
+}
+.copy-options small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* 未选中账号时的占位 */
+.detail-placeholder {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 420px;
+  gap: 12px;
+}
+.detail-placeholder .ring-icon {
+  width: 56px;
+  height: 56px;
+}
+.detail-placeholder h3 {
+  font-size: 20px;
+  font-weight: 600;
+  margin-top: 4px;
+}
+.detail-placeholder p {
+  font-size: 13px;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.7);
+  max-width: 240px;
+}
+.detail-placeholder .glass-chip {
+  align-self: center;
+  margin-top: 6px;
+}
+.detail-placeholder .glass-chip svg {
+  color: var(--lime);
+}

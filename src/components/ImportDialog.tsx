@@ -1,7 +1,10 @@
-import { AlertCircle, Check, ClipboardPaste, FileText, FileUp } from "lucide-react";
+import { AlertCircle, Check, ClipboardPaste, FileText, FileUp, LockKeyhole } from "lucide-react";
 import { useState } from "react";
-import type { ImportPreview } from "../types";
+import { detectPlatform, platformIdentity, platformOf } from "../platforms";
+import type { ImportMode, ImportPreview } from "../types";
 import { Modal } from "./Modal";
+import { PlatformMark } from "./PlatformMark";
+import { Select } from "./Select";
 
 /** Clipboard imports are previewed from Rust; raw clipboard credentials never enter this component. */
 export function ImportDialog({
@@ -11,6 +14,7 @@ export function ImportDialog({
   error,
   onClipboard,
   onFile,
+  onPackage,
   onPreview,
   onCommit,
   onClose,
@@ -21,13 +25,16 @@ export function ImportDialog({
   error: string;
   onClipboard: () => void;
   onFile: () => void;
+  onPackage: (passphrase: string) => void;
   onPreview: (text: string) => void;
-  onCommit: (mode: string, group: string) => void;
+  onCommit: (mode: ImportMode, group: string) => void;
   onClose: () => void;
 }) {
   const [text, setText] = useState("");
   const [manual, setManual] = useState(false);
-  const [mode, setMode] = useState("skip");
+  const [packageOpen, setPackageOpen] = useState(false);
+  const [passphrase, setPassphrase] = useState("");
+  const [mode, setMode] = useState<ImportMode>("skip");
   const [group, setGroup] = useState("");
   return (
     <Modal title="批量导入账号" onClose={busy ? () => {} : onClose} wide>
@@ -38,8 +45,8 @@ export function ImportDialog({
         </div>
       )}
       <p className="muted">
-        支持 Excel (.xlsx)、CSV
-        文件，或每行一条的四段账号文本。文件表头可使用中文或英文，至少包含邮箱、密码。
+        支持 Excel (.xlsx)、CSV 文件、本软件导出的加密迁移包
+        (.gamx)，或每行一条的四段账号文本。表格表头可使用中文或英文，至少包含邮箱、密码。
       </p>
       <div className="format-example">
         邮箱<span>----</span>登录密码<span>----</span>备用邮箱<span>----</span>2FA 密钥
@@ -55,12 +62,52 @@ export function ImportDialog({
         <button
           type="button"
           className="button subtle"
-          onClick={() => setManual(!manual)}
+          onClick={() => {
+            setManual(!manual);
+            setPackageOpen(false);
+          }}
           disabled={busy}
         >
           <FileText size={17} /> {manual ? "收起粘贴区" : "手动粘贴文本"}
         </button>
+        <button
+          type="button"
+          className="button subtle"
+          onClick={() => {
+            setPackageOpen(!packageOpen);
+            setManual(false);
+          }}
+          disabled={busy}
+        >
+          <LockKeyhole size={17} /> {packageOpen ? "收起迁移包" : "加密迁移包"}
+        </button>
       </div>
+      {packageOpen && (
+        <form
+          className="manual-import"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onPackage(passphrase);
+            // 口令交给 Rust 后立即清空，不在界面状态里停留。
+            setPassphrase("");
+          }}
+        >
+          <label>
+            迁移包口令
+            <input
+              type="password"
+              autoComplete="off"
+              maxLength={1024}
+              value={passphrase}
+              onChange={(event) => setPassphrase(event.target.value)}
+              placeholder="导出迁移包时设置的口令"
+            />
+          </label>
+          <button type="submit" className="button subtle" disabled={busy || !passphrase}>
+            选择迁移包并解密
+          </button>
+        </form>
+      )}
       {manual && (
         <div className="manual-import">
           <label>
@@ -111,11 +158,11 @@ export function ImportDialog({
           </div>
           <div className="preview-list">
             {preview.emails.length ? (
-              [...new Set(preview.emails)].map((email) => (
-                <div key={email}>
-                  <span className="google-mark">G</span>
+              previewRows(preview).map(({ email, platform }) => (
+                <div key={platformIdentity(platform, email)}>
+                  <PlatformMark platform={platform} />
                   <span>{email}</span>
-                  <span className="muted small">Google</span>
+                  <span className="muted small">{platformOf(platform).name}</span>
                 </div>
               ))
             ) : (
@@ -136,13 +183,18 @@ export function ImportDialog({
             </div>
           )}
           <div className="form-grid">
-            <label>
-              重复账号处理
-              <select value={mode} onChange={(event) => setMode(event.target.value)}>
-                <option value="skip">跳过，保留现有账号</option>
-                <option value="update">更新密码、备用邮箱和 2FA 密钥</option>
-              </select>
-            </label>
+            <div className="form-field">
+              <span className="form-label">重复账号处理</span>
+              <Select<ImportMode>
+                label="重复账号处理"
+                value={mode}
+                onChange={setMode}
+                options={[
+                  { value: "skip", label: "跳过，保留现有账号" },
+                  { value: "update", label: "更新密码、备用邮箱和 2FA 密钥" },
+                ]}
+              />
+            </div>
             <label>
               新账号分组
               <input
@@ -181,4 +233,15 @@ export function ImportDialog({
       </div>
     </Modal>
   );
+}
+
+/** 预览里的邮箱去重（重复数已单独统计），并带上平台；旧版预览没有 providers 时按同一套规则识别。 */
+function previewRows(preview: ImportPreview) {
+  const rows = new Map<string, { email: string; platform: string }>();
+  preview.emails.forEach((email, index) => {
+    const platform = preview.providers?.[index] ?? detectPlatform(email);
+    const key = platformIdentity(platform, email);
+    if (!rows.has(key)) rows.set(key, { email, platform });
+  });
+  return [...rows.values()];
 }

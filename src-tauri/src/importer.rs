@@ -4,7 +4,8 @@ use serde::Serialize;
 
 use crate::{
     error::{Result, VaultError},
-    model::{AccountInput, MAX_ACCOUNTS, PROVIDER_GOOGLE},
+    model::{AccountInput, MAX_ACCOUNTS},
+    platform,
 };
 
 /// Bound untrusted clipboard/manual import text to 2 MiB.
@@ -24,6 +25,8 @@ pub struct ImportPreview {
     pub valid: usize,
     pub duplicates: usize,
     pub emails: Vec<String>,
+    /// 与 `emails` 一一对应的平台 ID（识别或文件指定的结果）。
+    pub providers: Vec<String>,
     pub errors: Vec<ImportIssue>,
 }
 
@@ -86,7 +89,7 @@ fn parse_line(line: &str) -> Result<AccountInput> {
         ));
     }
     AccountInput {
-        provider: PROVIDER_GOOGLE.into(),
+        provider: platform::AUTO.into(),
         email: fields[0].into(),
         password: fields[1].into(),
         recovery_email: fields[2].into(),

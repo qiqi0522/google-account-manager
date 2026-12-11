@@ -7,7 +7,28 @@
   "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
   "linter": {
     "enabled": true,
-    "rules": { "preset": "recommended", "style": { "noDescendingSpecificity": "off" } }
+    "rules": {
+      "preset": "recommended",
+      "style": {
+        "noDescendingSpecificity": "off",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "@tauri-apps/api": "桌面命令统一放在 src/api/，请从 \"../api\" 导入对应函数",
+              "@tauri-apps/api/core": "桌面命令统一放在 src/api/，请从 \"../api\" 导入对应函数",
+              "@tauri-apps/api/event": "桌面事件统一放在 src/api/，请从 \"../api\" 导入对应函数"
+            }
+          }
+        }
+      }
+    }
   },
+  "overrides": [
+    {
+      "includes": ["src/api/**"],
+      "linter": { "rules": { "style": { "noRestrictedImports": "off" } } }
+    }
+  ],
   "javascript": { "formatter": { "quoteStyle": "double" } }
 }

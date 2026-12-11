@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { installNativeEvents } from "./native-events";
+import { choose } from "./select";
 
 /** Browser-only IPC fixture; Rust tests independently exercise the real SQLite and crypto services. */
 async function installBridge(page: Page, seeded = false) {
@@ -23,8 +24,8 @@ async function installBridge(page: Page, seeded = false) {
             },
             {
               id: "demo-2",
-              provider: "google",
-              email: "studio@example.com",
+              provider: "microsoft",
+              email: "studio@outlook.com",
               recoveryEmail: "recovery@example.com",
               group: "工作账号",
               status: "active",
@@ -36,7 +37,7 @@ async function installBridge(page: Page, seeded = false) {
             {
               id: "demo-3",
               provider: "google",
-              email: "personal@example.com",
+              email: "personal@gmail.com",
               recoveryEmail: "backup@example.com",
               group: "个人账号",
               status: "active",
@@ -59,8 +60,8 @@ async function installBridge(page: Page, seeded = false) {
             },
             {
               id: "demo-5",
-              provider: "google",
-              email: "research@example.com",
+              provider: "qq",
+              email: "research@qq.com",
               recoveryEmail: "recovery@example.com",
               group: "工作账号",
               status: "active",
@@ -139,6 +140,12 @@ async function installBridge(page: Page, seeded = false) {
                 record.id === args.id ? { ...record, ...value } : record,
               );
               return args.id;
+            }
+            if (command === "update_notes") {
+              records = records.map((record) =>
+                record.id === args.id ? { ...record, notes: args.notes } : record,
+              );
+              return null;
             }
             if (command === "delete_account") {
               records = records.filter((record) => record.id !== args.id);
@@ -228,4 +235,167 @@ test("clipboard failures remain visible and do not import data", async ({ page }
   await expect(page.getByRole("button", { name: "确认导入", exact: true })).toBeDisabled();
   await page.getByRole("button", { name: "关闭弹窗" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("cards delete after confirmation, notes are edited in place, platforms can be filtered", async ({
+  page,
+}) => {
+  await installBridge(page, true);
+  await page.goto("/");
+  await waitForWorkspace(page);
+  const grid = page.getByTestId("account-grid");
+  const calls = () =>
+    page.evaluate(() => (window as unknown as { __testCalls: string[] }).__testCalls);
+
+  // 平台：卡片显示识别出的平台；左侧分类栏按平台筛选并显示数量，再点一次回到全部。
+  await expect(grid.locator("article").filter({ hasText: "studio@outlook.com" })).toContainText(
+    "Microsoft 账号",
+  );
+  const rail = page.getByRole("navigation", { name: "账号分类" });
+  await expect(rail.getByRole("button", { name: "全部，5 个账号" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(rail.getByRole("button", { name: "Google，3 个账号" })).toBeVisible();
+  const qq = rail.getByRole("button", { name: "QQ 邮箱，1 个账号" });
+  await qq.click();
+  await expect(qq).toHaveAttribute("aria-pressed", "true");
+  await expect(grid.locator("article")).toHaveCount(1);
+  await expect(grid).toContainText("research@qq.com");
+  await qq.click();
+  await expect(grid.locator("article")).toHaveCount(5);
+
+  // 卡片上的删除按钮先弹确认，取消不删除，确认后才删除。
+  await grid.getByRole("button", { name: "删除 archive@example.com", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("archive@example.com");
+  await page.getByRole("button", { name: "取消", exact: true }).click();
+  await expect(grid.locator("article")).toHaveCount(5);
+  await grid.getByRole("button", { name: "删除 archive@example.com", exact: true }).click();
+  await page.getByRole("button", { name: "确认删除", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("账号已删除");
+  await expect(grid.locator("article")).toHaveCount(4);
+
+  // 卡片上直接显示备注。
+  const aliceCard = grid.locator("article").filter({ hasText: "alice@example.com" });
+  await expect(aliceCard.locator(".card-notes")).toHaveText("产品与协作工具");
+
+  // 备注就地编辑：Esc 只取消编辑，不关闭详情；Ctrl+Enter 保存且只调用 update_notes。
+  await page.getByRole("button", { name: "查看账号 alice@example.com", exact: true }).click();
+  const notesButton = page.getByRole("button", { name: "编辑备注", exact: true });
+  await notesButton.click();
+  const box = page.getByLabel("备注内容");
+  await expect(box).toBeFocused();
+  await expect(box).toHaveValue("产品与协作工具");
+  await box.fill("临时内容");
+  await box.press("Escape");
+  await expect(page.getByRole("region", { name: "登录快捷复制" })).toBeVisible();
+  await expect(notesButton).toContainText("产品与协作工具");
+  await notesButton.click();
+  await box.fill("新备注\n第二行");
+  await box.press("Control+Enter");
+  await expect(page.getByRole("status")).toContainText("备注已保存");
+  await expect(notesButton).toContainText("第二行");
+  await expect(aliceCard.locator(".card-notes")).toContainText("新备注");
+  const commands = await calls();
+  expect(commands).toContain("update_notes");
+  expect(commands).not.toContain("get_account");
+  expect(commands).not.toContain("save_account");
+});
+
+test("default order groups platforms and sorts emails A–Z; the chosen order is remembered", async ({
+  page,
+}) => {
+  await installBridge(page, true);
+  await page.goto("/");
+  await waitForWorkspace(page);
+  const emails = () => page.getByTestId("account-grid").locator(".card-email").allTextContents();
+
+  // 默认：Google 组内按字母，然后 Microsoft、QQ 邮箱（规则文件中的平台顺序）。
+  const sort = page.getByRole("combobox", { name: "排序方式" });
+  await expect(sort).toHaveText("按平台");
+  expect(await emails()).toEqual([
+    "alice@example.com",
+    "archive@example.com",
+    "personal@gmail.com",
+    "studio@outlook.com",
+    "research@qq.com",
+  ]);
+
+  await choose(page, "排序方式", "邮箱 A–Z");
+  expect(await emails()).toEqual([
+    "alice@example.com",
+    "archive@example.com",
+    "personal@gmail.com",
+    "research@qq.com",
+    "studio@outlook.com",
+  ]);
+
+  await choose(page, "排序方式", "最近更新");
+  await expect(page.getByTestId("account-grid").locator(".card-email").nth(1)).toHaveText(
+    "studio@outlook.com",
+  );
+  await page.reload();
+  await waitForWorkspace(page);
+  await expect(sort).toHaveText("最近更新");
+  expect((await emails())[1]).toBe("studio@outlook.com");
+});
+
+test("list view shows notes and hides the recovery email", async ({ page }) => {
+  await installBridge(page, true);
+  await page.goto("/");
+  await waitForWorkspace(page);
+  await page.getByRole("button", { name: "列表", exact: true }).click();
+  const table = page.getByRole("table");
+  await expect(table.getByRole("columnheader", { name: "备注" })).toBeVisible();
+  const alice = table.getByRole("row").filter({ hasText: "alice@example.com" });
+  await expect(alice).toContainText("产品与协作工具");
+  await expect(alice).toContainText("Google");
+  await expect(table).not.toContainText("backup@example.com");
+  await expect(table).not.toContainText("未设置备用邮箱");
+});
+
+test("cards do not show the recovery email either", async ({ page }) => {
+  await installBridge(page, true);
+  await page.goto("/");
+  await waitForWorkspace(page);
+  const grid = page.getByTestId("account-grid");
+  await expect(grid).not.toContainText("backup@example.com");
+  await expect(grid).not.toContainText("未设置备用邮箱");
+  // 备用邮箱仍在右侧详情里。
+  await page.getByRole("button", { name: "查看账号 alice@example.com", exact: true }).click();
+  await expect(page.locator(".detail-panel")).toContainText("backup@example.com");
+});
+
+test("themed dropdowns work from the keyboard and Escape only closes the list", async ({
+  page,
+}) => {
+  await installBridge(page, true);
+  await page.goto("/");
+  await waitForWorkspace(page);
+  await page.getByRole("button", { name: "查看账号 alice@example.com", exact: true }).click();
+  const sort = page.getByRole("combobox", { name: "排序方式" });
+  await sort.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(sort).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("option", { name: "按平台" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(sort).toHaveText("邮箱 A–Z");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+
+  // Esc 只关闭下拉列表，右侧详情保持打开。
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "登录快捷复制" })).toBeVisible();
+
+  // 点外面关闭，不改值。
+  await sort.click();
+  await page.getByRole("heading", { name: "我的账号" }).click();
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await expect(sort).toHaveText("邮箱 A–Z");
 });

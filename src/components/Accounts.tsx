@@ -7,15 +7,25 @@ import {
   Eye,
   EyeOff,
   KeyRound,
+  MousePointerClick,
   Plus,
   ShieldCheck,
   Star,
   Trash2,
+  X,
 } from "lucide-react";
 import { displayCode, displayDate } from "../helpers";
+import { platformOf } from "../platforms";
 import type { CopyField } from "../types";
 import { type AccountCode, type AccountSummary, STATUS_LABELS } from "../types";
 import { CopyActions } from "./CopyActions";
+import { NotesField } from "./NotesField";
+import { PlatformMark } from "./PlatformMark";
+
+/** TOTP 固定 30 秒周期，倒计时环和进度条都按它换算。 */
+const TOTP_PERIOD = 30;
+const RING_RADIUS = 20;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
 /** Paginated account list uses semantic controls and keeps selection explicit. */
 export function AccountTable({
@@ -39,10 +49,10 @@ export function AccountTable({
     return (
       <div className="empty-state">
         <div className="empty-icon">
-          <UsersGlyph />
+          <KeyRound size={26} strokeWidth={1.6} />
         </div>
         <h3>从第一个账号开始</h3>
-        <p>复制账号文本，一次导入多条；也可以手动添加。</p>
+        <p>复制账号文本即可一次导入多条，也可以手动添加。</p>
         <div>
           <button type="button" className="button dark" onClick={onImport}>
             <ClipboardPaste size={16} /> 剪贴板导入
@@ -61,7 +71,8 @@ export function AccountTable({
             <th className="favorite-column">
               <Star size={13} />
             </th>
-            <th>账号信息</th>
+            <th>账号</th>
+            <th className="notes-column">备注</th>
             <th>分组</th>
             <th>状态</th>
             <th>2FA</th>
@@ -89,15 +100,15 @@ export function AccountTable({
                   onClick={() => onSelect(account.id)}
                   aria-pressed={selected === account.id}
                 >
-                  <span className="account-avatar">{account.email[0]?.toUpperCase()}</span>
+                  <PlatformMark platform={account.provider} size={36} />
                   <span>
                     <strong>{account.email}</strong>
-                    <small>
-                      Google <span className="tiny-dot">·</span>{" "}
-                      {account.recoveryEmail || "未设置备用邮箱"}
-                    </small>
+                    <small>{platformOf(account.provider).name}</small>
                   </span>
                 </button>
+              </td>
+              <td className="notes-cell" title={account.notes || undefined}>
+                {account.notes ? <span>{account.notes}</span> : <span className="is-empty">—</span>}
               </td>
               <td>
                 <span className="group-tag">{account.group || "未分组"}</span>
@@ -113,21 +124,17 @@ export function AccountTable({
                   className={`totp-badge ${account.hasTotp ? "enabled" : ""}`}
                   title={account.hasTotp ? "已设置 2FA" : "未设置 2FA"}
                 >
-                  <ShieldCheck size={16} />
+                  <ShieldCheck size={15} />
                   {account.hasTotp ? "已设置" : "未设置"}
                 </span>
               </td>
-              <td className="date-cell">{displayDate(account.updatedAt)}</td>
+              <td className="date-cell num">{displayDate(account.updatedAt)}</td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
   );
-}
-
-function UsersGlyph() {
-  return <KeyRound size={30} strokeWidth={1.4} />;
 }
 
 /** Sidebar details only request secrets when the user chooses reveal or edit. */
@@ -141,6 +148,8 @@ export function AccountDetail({
   onHide,
   onEdit,
   onDelete,
+  onClose,
+  onSaveNotes,
 }: {
   account: AccountSummary | null;
   code?: AccountCode;
@@ -151,141 +160,174 @@ export function AccountDetail({
   onHide: () => void;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
+  onClose: () => void;
+  onSaveNotes: (id: string, notes: string) => Promise<boolean>;
 }) {
   if (!account)
     return (
-      <aside className="detail-panel panel detail-placeholder">
-        <div className="detail-illustration">
-          <ShieldCheck size={38} strokeWidth={1.3} />
-        </div>
-        <h3>账号详情</h3>
-        <p>
-          点击账号卡片或列表中的账号
-          <br />
-          查看资料与动态验证码
-        </p>
-        <span className="pill">
-          <span className="dot" /> 隐私，始终被保护
+      <aside className="detail-panel detail-placeholder">
+        <span className="ring-icon">
+          <MousePointerClick size={20} />
+        </span>
+        <h3>选择一个账号</h3>
+        <p>点击左侧的账号卡片，这里会显示登录资料、动态验证码和快捷复制。</p>
+        <span className="glass-chip">
+          <ShieldCheck size={14} /> 密码只在你需要时解密
         </span>
       </aside>
     );
+  const remaining = code?.remaining ?? 0;
   return (
-    <aside className="detail-panel panel">
-      <div className="section-heading">
+    <aside className="detail-panel">
+      <div className="detail-head">
+        <span className="ring-icon">
+          <KeyRound size={18} />
+        </span>
         <h3>账号详情</h3>
-        <span className="small muted">GOOGLE</span>
+        <button
+          type="button"
+          className="glass-round"
+          onClick={() => onEdit(account.id)}
+          aria-label="编辑账号"
+          title="编辑账号"
+          disabled={busy}
+        >
+          <Edit3 size={16} />
+        </button>
+        <button
+          type="button"
+          className="glass-round danger"
+          onClick={() => onDelete(account.id)}
+          aria-label="删除账号"
+          title="删除账号"
+          disabled={busy}
+        >
+          <Trash2 size={16} />
+        </button>
+        <button
+          type="button"
+          className="glass-round solid"
+          onClick={onClose}
+          aria-label="关闭详情"
+          title="关闭详情（Esc）"
+        >
+          <X size={16} />
+        </button>
       </div>
+
       <div className="detail-identity">
-        <span className="detail-avatar">{account.email[0]?.toUpperCase()}</span>
-        <h3>{account.email}</h3>
-        <span className={`status-tag ${account.status}`}>
+        <span className="detail-caption">
+          {platformOf(account.provider).name} 账号 · {account.group || "未分组"}
+        </span>
+        <h3 className="detail-email">{account.email}</h3>
+        <span className={`glass-chip status-${account.status}`}>
           <span className="dot" />
           {STATUS_LABELS[account.status]}
         </span>
       </div>
+
+      <div className={`detail-totp ${account.hasTotp ? "" : "is-empty"}`}>
+        <div className="totp-copy">
+          <span className="detail-caption">动态验证码</span>
+          <button
+            type="button"
+            className="code-copy"
+            disabled={busy || !code}
+            onClick={() => onCopy(account.id, "totp")}
+            aria-label="复制动态验证码"
+          >
+            <strong className="num">{displayCode(code?.code)}</strong>
+            <Copy size={16} />
+          </button>
+        </div>
+        <svg className="totp-ring" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r={RING_RADIUS} />
+          <circle
+            className="ring-value"
+            cx="24"
+            cy="24"
+            r={RING_RADIUS}
+            strokeDasharray={RING_LENGTH}
+            strokeDashoffset={RING_LENGTH * (1 - remaining / TOTP_PERIOD)}
+          />
+          <text x="24" y="28" textAnchor="middle">
+            {account.hasTotp ? `${code?.remaining ?? "—"}` : "—"}
+          </text>
+        </svg>
+        <div className="code-progress">
+          <span style={{ width: `${(remaining / TOTP_PERIOD) * 100}%` }} />
+        </div>
+        <p>{account.hasTotp ? "每 30 秒刷新，点验证码即可复制" : "编辑账号添加 2FA 密钥后显示"}</p>
+      </div>
+
+      <div className="detail-fields">
+        <div className="detail-field">
+          <span>登录账号</span>
+          <div>
+            <strong>{account.email}</strong>
+            <button
+              type="button"
+              className="field-action"
+              aria-label="复制邮箱"
+              disabled={busy}
+              onClick={() => onCopy(account.id, "email")}
+            >
+              <Copy size={14} />
+            </button>
+          </div>
+        </div>
+        <div className="detail-field">
+          <span>登录密码</span>
+          <div>
+            <strong className="password-value">{password || "••••••••••"}</strong>
+            <button
+              type="button"
+              className="field-action"
+              aria-label={password ? "隐藏密码" : "显示密码"}
+              disabled={busy}
+              onClick={() => (password ? onHide() : onReveal(account.id))}
+            >
+              {password ? <EyeOff size={14} /> : <Eye size={14} />}
+            </button>
+            <button
+              type="button"
+              className="field-action"
+              aria-label="复制密码"
+              disabled={busy}
+              onClick={() => onCopy(account.id, "password")}
+            >
+              <Copy size={14} />
+            </button>
+          </div>
+        </div>
+        <div className="detail-field">
+          <span>备用邮箱</span>
+          <div>
+            <strong>{account.recoveryEmail || "未设置"}</strong>
+            <button
+              type="button"
+              className="field-action"
+              aria-label="复制备用邮箱"
+              disabled={busy || !account.recoveryEmail}
+              onClick={() => onCopy(account.id, "recovery")}
+            >
+              <Copy size={14} />
+            </button>
+          </div>
+        </div>
+        <NotesField
+          key={account.id}
+          accountId={account.id}
+          notes={account.notes}
+          busy={busy}
+          onSave={onSaveNotes}
+        />
+      </div>
+
       <section className="detail-copy-section" aria-label="登录快捷复制">
         <h4>登录快捷复制</h4>
         <CopyActions account={account} busy={busy} onCopy={onCopy} />
       </section>
-      <div className="detail-field">
-        <span>账号邮箱</span>
-        <div>
-          <strong>{account.email}</strong>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="复制邮箱"
-            disabled={busy}
-            onClick={() => onCopy(account.id, "email")}
-          >
-            <Copy size={15} />
-          </button>
-        </div>
-      </div>
-      <div className="detail-field">
-        <span>登录密码</span>
-        <div>
-          <strong className="password-value">{password || "••••••••••••"}</strong>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label={password ? "隐藏密码" : "显示密码"}
-            disabled={busy}
-            onClick={() => (password ? onHide() : onReveal(account.id))}
-          >
-            {password ? <EyeOff size={15} /> : <Eye size={15} />}
-          </button>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="复制密码"
-            disabled={busy}
-            onClick={() => onCopy(account.id, "password")}
-          >
-            <Copy size={15} />
-          </button>
-        </div>
-      </div>
-      <div className="detail-field">
-        <span>备用邮箱</span>
-        <div>
-          <strong>{account.recoveryEmail || "未设置"}</strong>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="复制备用邮箱"
-            disabled={busy || !account.recoveryEmail}
-            onClick={() => onCopy(account.id, "recovery")}
-          >
-            <Copy size={15} />
-          </button>
-        </div>
-      </div>
-      <div className="detail-totp">
-        <div>
-          <ShieldCheck size={17} />
-          <span>动态验证码</span>
-          <span className="small">{account.hasTotp ? `${code?.remaining ?? "—"}s` : "未设置"}</span>
-        </div>
-        <button
-          type="button"
-          className="code-copy"
-          disabled={busy || !code}
-          onClick={() => onCopy(account.id, "totp")}
-          aria-label="复制动态验证码"
-        >
-          <strong>{displayCode(code?.code)}</strong>
-          <Copy size={17} />
-        </button>
-        <div className="code-progress">
-          <span style={{ width: `${((code?.remaining ?? 0) / 30) * 100}%` }} />
-        </div>
-        <p>{account.hasTotp ? "每 30 秒更新 · 点击验证码复制" : "在编辑账号中添加 2FA 密钥"}</p>
-      </div>
-      <div className="detail-field">
-        <span>分组 / 备注</span>
-        <strong>{account.group || "未分组"}</strong>
-        <p className="notes-text">{account.notes || "还没有添加备注"}</p>
-      </div>
-      <div className="detail-actions">
-        <button
-          type="button"
-          className="button subtle"
-          onClick={() => onEdit(account.id)}
-          disabled={busy}
-        >
-          <Edit3 size={15} /> 编辑账号
-        </button>
-        <button
-          type="button"
-          className="icon-button danger"
-          onClick={() => onDelete(account.id)}
-          aria-label="删除账号"
-          disabled={busy}
-        >
-          <Trash2 size={17} />
-        </button>
-      </div>
     </aside>
   );
 }
@@ -311,7 +353,7 @@ export function Pagination({
       </span>
       <div>
         <button
-          className="icon-button"
+          className="round-button"
           type="button"
           aria-label="上一页"
           disabled={page === 0}
@@ -319,11 +361,11 @@ export function Pagination({
         >
           <ChevronLeft size={16} />
         </button>
-        <span>
+        <span className="num">
           {page + 1} / {pages}
         </span>
         <button
-          className="icon-button"
+          className="round-button"
           type="button"
           aria-label="下一页"
           disabled={page + 1 >= pages}

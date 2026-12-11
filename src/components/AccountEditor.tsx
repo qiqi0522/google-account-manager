@@ -1,7 +1,25 @@
-import { Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import type { AccountInput, AccountStatus } from "../types";
+import {
+  AUTO_PLATFORM,
+  detectPlatform,
+  isWebsitePlatform,
+  PLATFORMS,
+  platformOf,
+} from "../platforms";
+import { type AccountInput, type AccountStatus, STATUS_LABELS } from "../types";
 import { Modal } from "./Modal";
+import { PlatformMark } from "./PlatformMark";
+import { Select } from "./Select";
+
+const PLATFORM_OPTIONS = [
+  { value: AUTO_PLATFORM, label: "自动识别" },
+  ...PLATFORMS.map((platform) => ({ value: platform.id, label: platform.name })),
+];
+const STATUS_OPTIONS = (Object.keys(STATUS_LABELS) as AccountStatus[]).map((status) => ({
+  value: status,
+  label: STATUS_LABELS[status],
+}));
 
 /** Editor stays mounted only while the user is editing a specific account. */
 export function AccountEditor({
@@ -24,35 +42,47 @@ export function AccountEditor({
   function field<K extends keyof AccountInput>(key: K, value: AccountInput[K]) {
     setInput((old) => ({ ...old, [key]: value }));
   }
+  // 平台选“自动识别”时显示按当前邮箱识别出的平台；Rust 保存时会用同一套规则再识别一次。
+  const autoPlatform = input.provider === AUTO_PLATFORM || input.provider === "";
+  const shownPlatform = autoPlatform ? detectPlatform(input.email) : input.provider;
+  const website = isWebsitePlatform(input.provider);
   function submit(event: FormEvent) {
     event.preventDefault();
     onSave(input);
   }
   return (
-    <Modal
-      title={editing ? "编辑账号" : "添加 Google 账号"}
-      onClose={busy ? () => {} : onClose}
-      wide
-    >
+    <Modal title={editing ? "编辑账号" : "添加账号"} onClose={busy ? () => {} : onClose} wide>
       <form onSubmit={submit} autoComplete="off">
         <div className="provider-banner">
-          <span className="google-mark">G</span>
+          <PlatformMark platform={shownPlatform} size={32} />
           <div>
-            <b>Google</b>
-            <span className="small muted"> Gmail 与 Google Workspace 账号</span>
+            <b>{platformOf(shownPlatform).name}</b>
+            <span className="small muted">
+              {autoPlatform
+                ? input.email.includes("@")
+                  ? " 按邮箱域名自动识别，保存后生效"
+                  : " 输入邮箱后自动识别平台"
+                : " 已手动指定平台"}
+            </span>
           </div>
-          <ShieldCheck size={20} />
+          <Select
+            variant="pill"
+            label="账号平台"
+            value={autoPlatform ? AUTO_PLATFORM : input.provider}
+            onChange={(value) => field("provider", value)}
+            options={PLATFORM_OPTIONS}
+          />
         </div>
         <div className="form-grid">
           <label>
-            Google 邮箱
+            {website ? "登录账号" : "邮箱账号"}
             <input
-              type="email"
+              type={website ? "text" : "email"}
               required
               maxLength={254}
               value={input.email}
               onChange={(event) => field("email", event.target.value)}
-              placeholder="name@gmail.com"
+              placeholder={website ? "邮箱、手机号或用户名" : "name@example.com"}
             />
           </label>
           <label>
@@ -105,17 +135,15 @@ export function AccountEditor({
               placeholder="例如：个人、工作"
             />
           </label>
-          <label>
-            账号状态
-            <select
+          <div className="form-field">
+            <span className="form-label">账号状态</span>
+            <Select<AccountStatus>
+              label="账号状态"
               value={input.status}
-              onChange={(event) => field("status", event.target.value as AccountStatus)}
-            >
-              <option value="active">正常</option>
-              <option value="attention">待检查</option>
-              <option value="disabled">停用</option>
-            </select>
-          </label>
+              onChange={(value) => field("status", value)}
+              options={STATUS_OPTIONS}
+            />
+          </div>
         </div>
         <label>
           备注

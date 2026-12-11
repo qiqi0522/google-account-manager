@@ -1,7 +1,7 @@
 [package]
-name = "google-account-manager"
-version = "0.1.4"
-description = "Local encrypted Google account vault"
+name = "account-manager"
+version = "0.2.1"
+description = "Local encrypted multi-platform account manager"
 edition = "2024"
 
 [lib]
@@ -14,12 +14,16 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 tauri-plugin-clipboard-manager = "2"
+# 与剪贴板插件共用同一版本，只为使用 Windows 的“不进入剪贴板历史/云同步”写入选项
+arboard = { version = "=3.7.0", default-features = false }
 tauri-plugin-dialog = "2"
 tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 rusqlite = { version = "0.44", features = ["bundled", "backup"] }
 aes-gcm = "0.10.3"
+# 加密迁移包用口令派生密钥，需要抗暴力破解的内存困难函数
+argon2 = { version = "0.5.3", default-features = false, features = ["alloc"] }
 rand = "0.8.5"
 hmac = "0.12.1"
 sha1 = "0.10.6"
@@ -39,6 +43,13 @@ tempfile = "3"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_System_DataExchange"] }
+
+# 调试构建下 Argon2 未优化时 64 MiB 派生要十几秒，单独开优化让开发和测试保持可用
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3
 
 [profile.release]
 codegen-units = 1

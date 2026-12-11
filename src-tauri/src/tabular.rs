@@ -1,8 +1,10 @@
 //! Local spreadsheet exchange. Credentials stay in Rust and are never returned over IPC.
 use crate::{
+    diagnostics::LogErr,
     error::{Result, VaultError},
     importer::{ImportIssue, ParsedImport},
     model::{AccountInput, MAX_ACCOUNTS},
+    platform,
 };
 use calamine::{Data, Reader, Xlsx};
 use rust_xlsxwriter::{Format, Workbook};
@@ -231,17 +233,13 @@ fn parse_rows(rows: Rows) -> Result<ParsedImport> {
             _ => "invalid",
         };
         let favorite = value(7).trim().to_ascii_lowercase();
-        let provider = value(8).trim().to_ascii_lowercase();
         let result = if !["", "是", "否", "true", "false", "1", "0"].contains(&favorite.as_str())
         {
             Err(invalid("收藏只能填写是/否、true/false 或 1/0"))
         } else {
             AccountInput {
-                provider: if provider.is_empty() {
-                    "google".into()
-                } else {
-                    provider
-                },
+                // 平台列留空时由 validate 按邮箱域名自动识别。
+                provider: value(8),
                 email: value(0),
                 password: value(1),
                 recovery_email: value(2),
@@ -255,7 +253,7 @@ fn parse_rows(rows: Rows) -> Result<ParsedImport> {
         };
         match result {
             Ok(account) => {
-                if !seen.insert(account.email.clone()) {
+                if !seen.insert(platform::identity(&account.provider, &account.email)) {
                     parsed.duplicates += 1;
                 }
                 parsed.accounts.push(account);
@@ -321,7 +319,7 @@ pub fn write(path: &Path, format: &str, accounts: &[AccountInput]) -> Result<()>
     if format == "csv" {
         temporary.write_all(&[0xef, 0xbb, 0xbf])?;
         let mut writer = csv::Writer::from_writer(&mut temporary);
-        writer.write_record(HEADERS).map_err(|_| VaultError::File)?;
+        writer.write_record(HEADERS).log_err(VaultError::File)?;
         for account in accounts {
             let values = Zeroizing::new(fields(account).map(escape_csv).to_vec());
             writer
@@ -331,7 +329,7 @@ pub fn write(path: &Path, format: &str, accounts: &[AccountInput]) -> Result<()>
                         .map(String::as_str)
                         .chain(std::iter::once(CSV_VERSION)),
                 )
-                .map_err(|_| VaultError::File)?;
+                .log_err(VaultError::File)?;
         }
         writer.flush()?;
     } else {
@@ -339,18 +337,16 @@ pub fn write(path: &Path, format: &str, accounts: &[AccountInput]) -> Result<()>
         let sheet = book.add_worksheet();
         let text = Format::new().set_num_format("@");
         let header = Format::new().set_bold().set_background_color("#EAF0D9");
-        sheet.set_name("Google账号").map_err(|_| VaultError::File)?;
-        sheet.set_freeze_panes(1, 0).map_err(|_| VaultError::File)?;
-        sheet
-            .set_column_width(0, 30)
-            .map_err(|_| VaultError::File)?;
+        sheet.set_name("账号").log_err(VaultError::File)?;
+        sheet.set_freeze_panes(1, 0).log_err(VaultError::File)?;
+        sheet.set_column_width(0, 30).log_err(VaultError::File)?;
         sheet
             .set_column_range_width(1, 9, 24)
-            .map_err(|_| VaultError::File)?;
+            .log_err(VaultError::File)?;
         for (col, name) in HEADERS.iter().enumerate() {
             sheet
                 .write_string_with_format(0, col as u16, *name, &header)
-                .map_err(|_| VaultError::File)?;
+                .log_err(VaultError::File)?;
         }
         for (index, account) in accounts.iter().enumerate() {
             for (col, value) in fields(account)
@@ -360,13 +356,13 @@ pub fn write(path: &Path, format: &str, accounts: &[AccountInput]) -> Result<()>
             {
                 sheet
                     .write_string_with_format(index as u32 + 1, col as u16, *value, &text)
-                    .map_err(|_| VaultError::File)?;
+                    .log_err(VaultError::File)?;
             }
         }
         book.save_to_writer(temporary.as_file_mut())
-            .map_err(|_| VaultError::File)?;
+            .log_err(VaultError::File)?;
     }
     temporary.as_file_mut().sync_all()?;
-    temporary.persist(path).map_err(|_| VaultError::File)?;
+    temporary.persist(path).log_err(VaultError::File)?;
     Ok(())
 }

@@ -28,7 +28,7 @@ export function CopyActions({
         aria-label={`复制账号 ${account.email}`}
         onClick={() => onCopy(account.id, "email")}
       >
-        <Copy size={12} />
+        <Copy size={14} />
         复制账号
       </button>
       <button
@@ -38,7 +38,7 @@ export function CopyActions({
         aria-label={`复制密码 ${account.email}`}
         onClick={() => onCopy(account.id, "password")}
       >
-        <Copy size={12} />
+        <Copy size={14} />
         复制密码
       </button>
       <button
@@ -55,7 +55,7 @@ export function CopyActions({
           });
         }}
       >
-        <MoreHorizontal size={13} />
+        <MoreHorizontal size={15} />
         更多
       </button>
       <div id={id} ref={popover} popover="auto" className="copy-options" style={position}>

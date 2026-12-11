@@ -1,0 +1,646 @@
+{
+  "$comment": "平台规则由 Rust 和界面共用。列表顺序为常用大型平台优先、长尾平台靠后的预设顺序，不是实时用户排行榜。kind=website 的网站账号须手动选择平台，不参与邮箱域名自动识别；邮箱平台的旧 ID 保持不变。",
+  "platforms": [
+    {
+      "id": "google",
+      "name": "Google",
+      "color": "#4285f4",
+      "aliases": [
+        "gmail",
+        "谷歌",
+        "google workspace"
+      ],
+      "domains": [
+        "gmail.com",
+        "googlemail.com"
+      ],
+      "kind": "email"
+    },
+    {
+      "id": "microsoft",
+      "name": "Microsoft",
+      "color": "#0078d4",
+      "aliases": [
+        "outlook",
+        "hotmail",
+        "微软"
+      ],
+      "domains": [
+        "outlook.com",
+        "hotmail.com",
+        "live.com",
+        "msn.com",
+        "passport.com"
+      ],
+      "domainPrefixes": [
+        "outlook.",
+        "hotmail.",
+        "live."
+      ],
+      "kind": "email"
+    },
+    {
+      "id": "wechat",
+      "name": "微信",
+      "color": "#07c160",
+      "aliases": [
+        "weixin",
+        "wechat"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "facebook",
+      "name": "Facebook",
+      "color": "#0866ff",
+      "aliases": [
+        "脸书",
+        "fb"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "youtube",
+      "name": "YouTube",
+      "color": "#ff0000",
+      "aliases": [
+        "油管"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "whatsapp",
+      "name": "WhatsApp",
+      "color": "#25d366",
+      "aliases": [
+        "whatsapp"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "instagram",
+      "name": "Instagram",
+      "color": "#c13584",
+      "aliases": [
+        "ins",
+        "ig"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "apple",
+      "name": "Apple",
+      "color": "#555555",
+      "aliases": [
+        "icloud",
+        "苹果"
+      ],
+      "domains": [
+        "icloud.com",
+        "me.com",
+        "mac.com"
+      ],
+      "kind": "email"
+    },
+    {
+      "id": "douyin",
+      "name": "抖音",
+      "color": "#161823",
+      "aliases": [
+        "douyin"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "tiktok",
+      "name": "TikTok",
+      "color": "#161823",
+      "aliases": [
+        "tiktok"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "alipay",
+      "name": "支付宝",
+      "color": "#1677ff",
+      "aliases": [
+        "alipay"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "taobao",
+      "name": "淘宝",
+      "color": "#ff5000",
+      "aliases": [
+        "taobao"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "qq-account",
+      "name": "QQ账号",
+      "color": "#12b7f5",
+      "aliases": [
+        "QQ账号",
+        "QQ聊天"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "qq",
+      "name": "QQ 邮箱",
+      "color": "#12b7f5",
+      "aliases": [
+        "qq",
+        "foxmail",
+        "腾讯"
+      ],
+      "domains": [
+        "qq.com",
+        "vip.qq.com",
+        "foxmail.com"
+      ],
+      "kind": "email"
+    },
+    {
+      "id": "netease",
+      "name": "网易邮箱",
+      "color": "#d0021b",
+      "aliases": [
+        "网易",
+        "163",
+        "126"
+      ],
+      "domains": [
+        "163.com",
+        "126.com",
+        "yeah.net",
+        "188.com",
+        "vip.163.com",
+        "vip.126.com"
+      ],
+      "kind": "email"
+    },
+    {
+      "id": "baidu",
+      "name": "百度",
+      "color": "#2932e1",
+      "aliases": [
+        "baidu"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "amazon",
+      "name": "Amazon",
+      "color": "#ff9900",
+      "aliases": [
+        "亚马逊"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "jd",
+      "name": "京东",
+      "color": "#e1251b",
+      "aliases": [
+        "jingdong",
+        "jd.com"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT",
+      "color": "#10a37f",
+      "aliases": [
+        "openai",
+        "chat gpt"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "telegram",
+      "name": "Telegram",
+      "color": "#26a5e4",
+      "aliases": [
+        "电报",
+        "tg"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "linkedin",
+      "name": "LinkedIn",
+      "color": "#0a66c2",
+      "aliases": [
+        "领英"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "x",
+      "name": "X",
+      "color": "#14171a",
+      "aliases": [
+        "twitter",
+        "推特"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "weibo",
+      "name": "微博",
+      "color": "#e6162d",
+      "aliases": [
+        "sina weibo"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "xiaohongshu",
+      "name": "小红书",
+      "color": "#ff2442",
+      "aliases": [
+        "rednote",
+        "xhs"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "bilibili",
+      "name": "哔哩哔哩",
+      "color": "#fb7299",
+      "aliases": [
+        "b站",
+        "bilibili"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "discord",
+      "name": "Discord",
+      "color": "#5865f2",
+      "aliases": [
+        "discord"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "steam",
+      "name": "Steam",
+      "color": "#171a21",
+      "aliases": [
+        "steam"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "dingtalk",
+      "name": "钉钉",
+      "color": "#0089ff",
+      "aliases": [
+        "ding talk"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "paypal",
+      "name": "PayPal",
+      "color": "#003087",
+      "aliases": [
+        "贝宝"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "color": "#24292f",
+      "aliases": [
+        "github"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "yahoo",
+      "name": "Yahoo",
+      "color": "#6001d2",
+      "aliases": [
+        "雅虎"
+      ],
+      "domains": [
+        "ymail.com",
+        "rocketmail.com"
+      ],
+      "domainPrefixes": [
+        "yahoo."
+      ],
+      "kind": "email"
+    },
+    {
+      "id": "139",
+      "name": "139邮箱",
+      "color": "#0085d0",
+      "aliases": [
+        "移动邮箱",
+        "139邮箱"
+      ],
+      "domains": [
+        "139.com",
+        "138.com"
+      ],
+      "kind": "email"
+    },
+    {
+      "id": "189",
+      "name": "189邮箱",
+      "color": "#e60012",
+      "aliases": [
+        "天翼邮箱",
+        "189邮箱"
+      ],
+      "domains": [
+        "189.cn",
+        "189.com"
+      ],
+      "kind": "email"
+    },
+    {
+      "id": "canva",
+      "name": "Canva",
+      "color": "#00c4cc",
+      "aliases": [
+        "可画"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "notion",
+      "name": "Notion",
+      "color": "#191919",
+      "aliases": [
+        "notion"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "figma",
+      "name": "Figma",
+      "color": "#a259ff",
+      "aliases": [
+        "figma"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
+      "id": "proton",
+      "name": "Proton",
+      "color": "#6d4aff",
+      "aliases": [
+        "protonmail"
+      ],
+      "domains": [
+        "proton.me",
+        "protonmail.com",
+        "protonmail.ch",
+        "pm.me"
+      ],
+      "kind": "email"
+    },
+    {
+      "id": "yandex",
+      "name": "Yandex",
+      "color": "#fc3f1d",
+      "aliases": [],
+      "domains": [
+        "yandex.com",
+        "yandex.ru",
+        "ya.ru"
+      ],
+      "kind": "email"
+    },
+    {
+      "id": "aliyun",
+      "name": "阿里邮箱",
+      "color": "#ff6a00",
+      "aliases": [
+        "阿里云",
+        "阿里"
+      ],
+      "domains": [
+        "aliyun.com"
+      ],
+      "kind": "email"
+    },
+    {
+      "id": "zoho",
+      "name": "Zoho",
+      "color": "#e42527",
+      "aliases": [],
+      "domains": [
+        "zoho.com",
+        "zohomail.com"
+      ],
+      "kind": "email"
+    },
+    {
+      "id": "aol",
+      "name": "AOL",
+      "color": "#3d3d3d",
+      "aliases": [],
+      "domains": [
+        "aol.com"
+      ],
+      "kind": "email"
+    },
+    {
+      "id": "gmx",
+      "name": "GMX",
+      "color": "#1c449b",
+      "aliases": [],
+      "domains": [
+        "gmx.com",
+        "gmx.net",
+        "gmx.de"
+      ],
+      "kind": "email"
+    },
+    {
+      "id": "sina",
+      "name": "新浪邮箱",
+      "color": "#e6162d",
+      "aliases": [
+        "新浪"
+      ],
+      "domains": [
+        "sina.com",
+        "sina.cn",
+        "vip.sina.com"
+      ],
+      "kind": "email"
+    },
+    {
+      "id": "sohu",
+      "name": "搜狐邮箱",
+      "color": "#f8b551",
+      "aliases": [
+        "搜狐"
+      ],
+      "domains": [
+        "sohu.com",
+        "vip.sohu.com"
+      ],
+      "kind": "email"
+    },
+    {
+      "id": "tom",
+      "name": "TOM邮箱",
+      "color": "#e60012",
+      "aliases": [
+        "tom邮箱"
+      ],
+      "domains": [
+        "tom.com",
+        "vip.tom.com"
+      ],
+      "kind": "email"
+    },
+    {
+      "id": "fastmail",
+      "name": "Fastmail",
+      "color": "#0067b9",
+      "aliases": [
+        "fastmail"
+      ],
+      "domains": [
+        "fastmail.com",
+        "fastmail.fm"
+      ],
+      "kind": "email"
+    },
+    {
+      "id": "other",
+      "name": "其他",
+      "color": "#8b9099",
+      "aliases": [
+        "自定义",
+        "企业邮箱"
+      ],
+      "domains": [],
+      "kind": "email"
+    }
+  ],
+  "examples": [
+    {
+      "email": "alice@gmail.com",
+      "platform": "google"
+    },
+    {
+      "email": "bob@googlemail.com",
+      "platform": "google"
+    },
+    {
+      "email": "carol@outlook.com",
+      "platform": "microsoft"
+    },
+    {
+      "email": "dave@hotmail.co.uk",
+      "platform": "microsoft"
+    },
+    {
+      "email": "erin@live.cn",
+      "platform": "microsoft"
+    },
+    {
+      "email": "frank@icloud.com",
+      "platform": "apple"
+    },
+    {
+      "email": "grace@yahoo.co.jp",
+      "platform": "yahoo"
+    },
+    {
+      "email": "heidi@qq.com",
+      "platform": "qq"
+    },
+    {
+      "email": "ivan@vip.qq.com",
+      "platform": "qq"
+    },
+    {
+      "email": "judy@163.com",
+      "platform": "netease"
+    },
+    {
+      "email": "mallory@proton.me",
+      "platform": "proton"
+    },
+    {
+      "email": "niaj@example.com",
+      "platform": "other"
+    },
+    {
+      "email": "olivia@company.cn",
+      "platform": "other"
+    },
+    {
+      "email": "peggy@notgmail.com",
+      "platform": "other"
+    },
+    {
+      "email": "alice@139.com",
+      "platform": "139"
+    },
+    {
+      "email": "alice@189.cn",
+      "platform": "189"
+    },
+    {
+      "email": "alice@tom.com",
+      "platform": "tom"
+    },
+    {
+      "email": "alice@fastmail.com",
+      "platform": "fastmail"
+    },
+    {
+      "email": "alice@github.com",
+      "platform": "other"
+    },
+    {
+      "email": "alice@openai.com",
+      "platform": "other"
+    }
+  ]
+}

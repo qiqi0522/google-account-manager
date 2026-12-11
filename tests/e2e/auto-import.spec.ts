@@ -94,7 +94,7 @@ test("copying accounts automatically previews and only confirmation saves that s
   await expect(page.getByTestId("account-grid")).not.toContainText("second@example.com");
   await page.getByRole("button", { name: "添加账号", exact: true }).click();
   await copy("third@example.com");
-  await expect(page.getByRole("dialog")).toContainText("添加 Google 账号");
+  await expect(page.getByRole("dialog")).toContainText("添加账号");
   await page.getByRole("button", { name: "取消", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText("third@example.com");
 });

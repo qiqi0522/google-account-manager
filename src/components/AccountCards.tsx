@@ -1,27 +1,31 @@
-import { ArrowUpRight, ShieldCheck, Star } from "lucide-react";
+import { ArrowUpRight, ShieldCheck, Star, StickyNote, Trash2 } from "lucide-react";
 import { displayDate } from "../helpers";
+import { platformOf } from "../platforms";
 import { type AccountSummary, STATUS_LABELS } from "../types";
+import { PlatformMark } from "./PlatformMark";
 
-/** Cards expose selection and favorites; credential and destructive actions live in details. */
+/** 卡片：点击查看详情，右上角收藏与删除（删除会先弹确认）；复制等操作在右侧详情里。 */
 export function AccountCards({
   accounts,
   selected,
   busy,
   onSelect,
   onFavorite,
+  onDelete,
 }: {
   accounts: AccountSummary[];
   selected: string | null;
   busy: boolean;
   onSelect: (id: string) => void;
   onFavorite: (id: string) => void;
+  onDelete: (id: string) => void;
 }) {
   return (
     <div className="account-grid" data-testid="account-grid">
       {accounts.map((account) => (
         <article
           key={account.id}
-          className={`account-card ${selected === account.id ? "is-selected" : ""}`}
+          className={`account-card status-${account.status} ${selected === account.id ? "is-selected" : ""}`}
         >
           <button
             type="button"
@@ -31,39 +35,56 @@ export function AccountCards({
             onClick={() => onSelect(account.id)}
           >
             <span className="card-topline">
-              <span className="account-avatar">{account.email[0]?.toUpperCase()}</span>
-              <span className="card-provider">Google 账号</span>
+              <PlatformMark platform={account.provider} size={40} />
+              <span className="card-provider">
+                {platformOf(account.provider).name} 账号
+                <small>{account.group || "未分组"}</small>
+              </span>
             </span>
             <strong className="card-email">{account.email}</strong>
-            <span className="card-recovery">{account.recoveryEmail || "未设置备用邮箱"}</span>
-            <span className="card-tags">
-              <span className="group-tag">{account.group || "未分组"}</span>
+            <span
+              className={`card-notes ${account.notes ? "" : "is-empty"}`}
+              title={account.notes || undefined}
+            >
+              <StickyNote size={13} />
+              <span>{account.notes || "暂无备注"}</span>
+            </span>
+            <span className="card-bottom">
               <span className={`status-tag ${account.status}`}>
                 <span className="dot" />
                 {STATUS_LABELS[account.status]}
               </span>
-            </span>
-            <span className="card-bottom">
               <span className={`totp-badge ${account.hasTotp ? "enabled" : ""}`}>
-                <ShieldCheck size={14} />
-                {account.hasTotp ? "2FA 已设置" : "未设置 2FA"}
+                <ShieldCheck size={13} />
+                {account.hasTotp ? "2FA" : "无 2FA"}
               </span>
-              <span>{displayDate(account.updatedAt)}</span>
-            </span>
-            <span className="card-detail-link">
-              {selected === account.id ? "正在查看详情" : "查看详情"}
-              <ArrowUpRight size={13} />
+              <span className="card-date num">{displayDate(account.updatedAt)}</span>
+              <span className="card-arrow" aria-hidden="true">
+                <ArrowUpRight size={15} />
+              </span>
             </span>
           </button>
-          <button
-            type="button"
-            className={`icon-button card-favorite favorite-button ${account.favorite ? "is-favorite" : ""}`}
-            aria-label={`${account.favorite ? "取消收藏" : "收藏"} ${account.email}`}
-            disabled={busy}
-            onClick={() => onFavorite(account.id)}
-          >
-            <Star size={16} fill={account.favorite ? "currentColor" : "none"} />
-          </button>
+          <span className="card-corner">
+            <button
+              type="button"
+              className="card-round card-delete"
+              aria-label={`删除 ${account.email}`}
+              title="删除账号"
+              disabled={busy}
+              onClick={() => onDelete(account.id)}
+            >
+              <Trash2 size={15} />
+            </button>
+            <button
+              type="button"
+              className={`card-round favorite-button ${account.favorite ? "is-favorite" : ""}`}
+              aria-label={`${account.favorite ? "取消收藏" : "收藏"} ${account.email}`}
+              disabled={busy}
+              onClick={() => onFavorite(account.id)}
+            >
+              <Star size={15} fill={account.favorite ? "currentColor" : "none"} />
+            </button>
+          </span>
         </article>
       ))}
     </div>

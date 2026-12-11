@@ -1,6 +1,8 @@
 import { Copy, Edit3, ShieldCheck } from "lucide-react";
 import { displayCode } from "../helpers";
+import { platformOf } from "../platforms";
 import type { AccountCode, AccountSummary, CopyField } from "../types";
+import { PlatformMark } from "./PlatformMark";
 
 /** Dedicated authenticator reuses encrypted account seeds; seeds never enter this view. */
 export function Authenticator({
@@ -37,10 +39,10 @@ export function Authenticator({
         return (
           <article className="auth-card" key={account.id}>
             <div className="auth-card-top">
-              <span className="google-mark">G</span>
+              <PlatformMark platform={account.provider} />
               <div>
                 <b>{account.email}</b>
-                <span>{account.group || "Google"}</span>
+                <span>{account.group || platformOf(account.provider).name}</span>
               </div>
               <button
                 type="button"
@@ -59,14 +61,14 @@ export function Authenticator({
               onClick={() => onCopy(account.id, "totp")}
               disabled={!code || busy}
             >
-              <strong>{displayCode(code?.code)}</strong>
+              <strong className="num">{displayCode(code?.code)}</strong>
               <Copy size={19} />
             </button>
             <div className="auth-card-bottom">
               <span>
-                <span className="dot" /> SHA1 · 6 位 · 30 秒
+                <span className="dot" /> 6 位 · 30 秒
               </span>
-              <b>{code?.remaining ?? "—"}s</b>
+              <b className="num">{code?.remaining ?? "—"}s</b>
             </div>
             <div className="code-progress">
               <span style={{ width: `${((code?.remaining ?? 0) / 30) * 100}%` }} />

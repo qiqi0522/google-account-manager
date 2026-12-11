@@ -1,6 +1,5 @@
-import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef } from "react";
+import * as api from "../api";
 import { errorMessage } from "../helpers";
 import type { ImportPreview } from "../types";
 
@@ -32,16 +31,13 @@ export function useAutoClipboard(options: AutoClipboardOptions) {
       inFlight = true;
       try {
         let preview = deferred.current;
-        if (
-          preview &&
-          !(await invoke<boolean>("is_preview_current", { previewId: preview.previewId }))
-        ) {
+        if (preview && !(await api.isPreviewCurrent(preview.previewId))) {
           preview = null;
         }
         deferred.current = null;
-        preview ??= await invoke<ImportPreview | null>("detect_clipboard");
+        preview ??= await api.detectClipboard();
         if (disposed && preview) {
-          await invoke("cancel_import", { previewId: preview.previewId });
+          await api.cancelImport(preview.previewId);
         } else if (preview && latest.current.blocked) {
           deferred.current = preview;
         } else if (preview) {
@@ -56,7 +52,8 @@ export function useAutoClipboard(options: AutoClipboardOptions) {
     checkRef.current = () => {
       void check();
     };
-    void listen("clipboard-changed", checkRef.current)
+    void api
+      .onClipboardChanged(checkRef.current)
       .then((stop) => {
         if (disposed) stop();
         else unlisten = stop;

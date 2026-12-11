@@ -3,12 +3,12 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::{
     error::{Result, VaultError},
+    platform,
     totp::normalize_secret,
 };
 
-/// Account providers are stored explicitly for future platform adapters; v1 accepts Google.
-pub const PROVIDER_GOOGLE: &str = "google";
 pub const MAX_ACCOUNTS: usize = 5000;
+const MAX_LOGIN_BYTES: usize = 254;
 
 /// Sensitive input is never Debug-printed and is zeroized when dropped.
 #[derive(Clone, Serialize, Deserialize, Zeroize, ZeroizeOnDrop)]
@@ -28,10 +28,23 @@ pub struct AccountInput {
 impl AccountInput {
     /// Validate every IPC or import field and preserve the password verbatim.
     pub fn validate(mut self) -> Result<Self> {
-        if self.provider != PROVIDER_GOOGLE {
-            return Err(VaultError::Validation("当前版本支持 Google 账号".into()));
-        }
-        self.email = normalize_email(&self.email)?;
+        // 平台留空或 auto 时按邮箱域名识别；填写了则必须是已知平台（ID、名称或别名均可）。
+        let provider = self.provider.trim();
+        self.provider = if provider.is_empty() || provider.eq_ignore_ascii_case(platform::AUTO) {
+            self.email = normalize_email(&self.email)?;
+            platform::detect(&self.email).to_owned()
+        } else {
+            platform::resolve(provider)
+                .ok_or_else(|| {
+                    VaultError::Validation("平台无效，请留空自动识别或选择已支持的平台".into())
+                })?
+                .to_owned()
+        };
+        self.email = if platform::is_website(&self.provider) {
+            normalize_website_login(&self.email)?
+        } else {
+            normalize_email(&self.email)?
+        };
         if !self.recovery_email.trim().is_empty() {
             self.recovery_email = normalize_email(&self.recovery_email)?;
         } else {
@@ -59,6 +72,23 @@ impl AccountInput {
         }
         Ok(self)
     }
+}
+
+/// 网站支持邮箱、手机号和用户名；邮箱仍使用既有规范，用户名保留原字符和大小写。
+fn normalize_website_login(login: &str) -> Result<String> {
+    let login = login.trim();
+    if login.is_empty()
+        || login.len() > MAX_LOGIN_BYTES
+        || login.chars().any(|c| c.is_whitespace() || c.is_control())
+    {
+        return Err(VaultError::Validation(
+            "登录账号不能为空，不能包含空白或控制字符，且不能超过 254 字节".into(),
+        ));
+    }
+    if let Ok(email) = normalize_email(login) {
+        return Ok(email);
+    }
+    Ok(login.to_owned())
 }
 
 /// Summaries intentionally omit password and TOTP seed.
@@ -105,7 +135,7 @@ pub fn normalize_email(email: &str) -> Result<String> {
             && domain.contains('.')
             && !domain.contains('@')
     });
-    if email.len() > 254
+    if email.len() > MAX_LOGIN_BYTES
         || !email.is_ascii()
         || email.chars().any(|c| c.is_whitespace() || c.is_control())
         || !valid_parts

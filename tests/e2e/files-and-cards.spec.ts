@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { installNativeEvents } from "./native-events";
+import { choose } from "./select";
 
 async function setup(page: Page) {
   await installNativeEvents(page);
@@ -8,6 +9,7 @@ async function setup(page: Page) {
     let cancelled = false;
     let failed = false;
     let pending = false;
+    let previewId = "";
     let records = Array.from({ length: 15 }, (_, i) => ({
       id: `demo-${i}`,
       provider: "google",
@@ -52,8 +54,9 @@ async function setup(page: Page) {
               throw { code: "Validation", message: "表头必须包含邮箱和密码两列" };
             }
             pending = true;
+            previewId = "file-snapshot";
             return {
-              previewId: "file-snapshot",
+              previewId,
               sourceName: "虚构账号.xlsx",
               valid: 1,
               duplicates: 0,
@@ -66,7 +69,7 @@ async function setup(page: Page) {
             return null;
           }
           if (command === "commit_import") {
-            if (!pending || args.previewId !== "file-snapshot")
+            if (!pending || args.previewId !== previewId)
               throw { code: "Validation", message: "预览失效" };
             records = [
               ...records,
@@ -75,6 +78,23 @@ async function setup(page: Page) {
             pending = false;
             return { added: 1, updated: 0, skipped: 0 };
           }
+          if (command === "preview_package") {
+            pending = false;
+            if (args.passphrase !== "correct horse battery")
+              throw { code: "Validation", message: "口令错误，或迁移包已损坏" };
+            pending = true;
+            previewId = "package-snapshot";
+            return {
+              previewId,
+              sourceName: "迁移.gamx",
+              valid: 1,
+              duplicates: 0,
+              emails: ["imported@example.com"],
+              errors: [],
+            };
+          }
+          if (command === "export_package")
+            return { path: "C:\\Demo\\google-accounts.gamx", count: records.length };
           if (command === "export_file") {
             if (cancelled) {
               cancelled = false;
@@ -99,9 +119,12 @@ test("cards are default, list is optional and persistent, and actions stay in th
 }) => {
   await setup(page);
   await expect(page.getByTestId("account-grid").locator("article")).toHaveCount(12);
+  await expect(page.getByTestId("account-grid").getByRole("button", { name: /复制/ })).toHaveCount(
+    0,
+  );
   await expect(
-    page.getByTestId("account-grid").getByRole("button", { name: /复制|删除/ }),
-  ).toHaveCount(0);
+    page.getByTestId("account-grid").getByRole("button", { name: /^删除 / }),
+  ).toHaveCount(12);
   await page.getByRole("button", { name: "查看账号 user0@example.com", exact: true }).click();
   await expect(page.getByRole("region", { name: "登录快捷复制" })).toBeVisible();
   await expect(page.getByRole("button", { name: "删除账号", exact: true })).toBeVisible();
@@ -112,7 +135,7 @@ test("cards are default, list is optional and persistent, and actions stay in th
   await expect(page.getByRole("table")).toBeVisible();
   await page.getByRole("button", { name: "卡片", exact: true }).click();
   await expect(page.getByTestId("account-grid")).toBeVisible();
-  await page.getByLabel("筛选分组").selectOption("个人");
+  await choose(page, "筛选分组", "个人");
   await expect(page.getByTestId("account-grid").locator("article")).toHaveCount(1);
 });
 
@@ -143,10 +166,10 @@ test("file import previews before saving; export scope includes every filtered p
   await page.getByRole("button", { name: "选择 Excel / CSV", exact: true }).click();
   await expect(page.getByRole("button", { name: "确认导入", exact: true })).toBeDisabled();
   await page.getByRole("button", { name: "取消", exact: true }).click();
-  await page.getByLabel("筛选分组").selectOption("工作");
+  await choose(page, "筛选分组", "工作");
   await page.getByRole("button", { name: "导出", exact: true }).click();
-  await page.getByLabel("导出范围").selectOption("filtered");
-  await page.getByLabel("文件格式").selectOption("csv");
+  await choose(page, "导出范围", /^当前筛选结果/);
+  await choose(page, "文件格式", "CSV 表格 (.csv)");
   await expect(page.getByRole("dialog")).toContainText("明文密码和 2FA 密钥");
   await page.screenshot({ path: "docs/screenshots/export.png" });
   await page.getByRole("button", { name: "选择位置并导出 15 个账号", exact: true }).click();
@@ -164,4 +187,52 @@ test("file import previews before saving; export scope includes every filtered p
     format: "xlsx",
     ids: null,
   });
+});
+
+test("encrypted packages need a confirmed passphrase and import through the same preview", async ({
+  page,
+}) => {
+  await setup(page);
+  const calls = () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { __fileCalls: { command: string; args: Record<string, unknown> }[] })
+          .__fileCalls,
+    );
+  await page.getByRole("button", { name: "导出", exact: true }).click();
+  await choose(page, "文件格式", "加密迁移包 (.gamx)");
+  await expect(page.getByRole("dialog")).toContainText("忘记口令就无法解开迁移包");
+  const exportButton = page.getByRole("button", { name: "选择位置并导出 15 个账号", exact: true });
+  await expect(exportButton).toBeDisabled();
+  await page.getByLabel("迁移包口令").fill("short");
+  await page.getByLabel("再次输入口令").fill("short");
+  await expect(exportButton).toBeDisabled();
+  await page.getByLabel("迁移包口令").fill("correct horse battery");
+  await page.getByLabel("再次输入口令").fill("correct horse batterx");
+  await expect(page.getByRole("dialog")).toContainText("两次输入的口令不一致");
+  await expect(exportButton).toBeDisabled();
+  await page.getByLabel("再次输入口令").fill("correct horse battery");
+  await exportButton.click();
+  await expect(page.getByRole("status")).toContainText("已导出 15");
+  const exported = (await calls()).filter((call) => call.command.startsWith("export_"));
+  expect(exported).toEqual([
+    { command: "export_package", args: { ids: null, passphrase: "correct horse battery" } },
+  ]);
+
+  await page.getByRole("button", { name: "剪贴板导入", exact: true }).click();
+  await page.getByRole("button", { name: "加密迁移包", exact: true }).click();
+  await page.getByLabel("迁移包口令").fill("wrong passphrase");
+  await page.getByRole("button", { name: "选择迁移包并解密", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("口令错误");
+  await expect(page.getByLabel("迁移包口令")).toHaveValue("");
+  await expect(page.getByRole("button", { name: "确认导入", exact: true })).toBeDisabled();
+  await page.getByLabel("迁移包口令").fill("correct horse battery");
+  await page.getByRole("button", { name: "选择迁移包并解密", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("迁移.gamx");
+  expect((await calls()).filter((call) => call.command === "commit_import")).toHaveLength(0);
+  await page.getByRole("button", { name: "确认导入 1 条", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("新增 1");
+  expect((await calls()).find((call) => call.command === "commit_import")?.args.previewId).toBe(
+    "package-snapshot",
+  );
 });

@@ -1,0 +1,6 @@
+# 与 .github/workflows/ci.yml 使用同一版本，避免“本机能编译、CI 失败”。
+# 升级时两处一起改。rustup 会在首次构建时自动下载这个版本。
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

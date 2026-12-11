@@ -51,7 +51,8 @@ test("cards select details, where login copy actions are available without dupli
   });
   await page.goto("/");
   const grid = page.getByTestId("account-grid");
-  await expect(grid.getByRole("button", { name: /复制|删除/ })).toHaveCount(0);
+  // 复制只在右侧详情里；卡片上只有收藏和删除（删除会先弹确认）。
+  await expect(grid.getByRole("button", { name: /复制/ })).toHaveCount(0);
   await page.getByRole("button", { name: "查看账号 alice@example.com", exact: true }).click();
   const row = page.getByRole("region", { name: "登录快捷复制" });
   await row.getByRole("button", { name: "复制账号 alice@example.com", exact: true }).click();

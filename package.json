@@ -1,7 +1,7 @@
 {
-  "name": "google-account-manager",
+  "name": "account-manager",
   "private": true,
-  "version": "0.1.4",
+  "version": "0.2.1",
   "type": "module",
   "scripts": {
     "scan:secrets": "node scripts/check-secrets.mjs",
@@ -9,10 +9,11 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "tauri": "tauri",
-    "check": "biome check . && tsc --noEmit",
+    "check": "biome check . && tsc --noEmit && node scripts/check-version.mjs",
     "format": "biome check --write .",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "prepare": "node scripts/setup-hooks.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "2.13.0",

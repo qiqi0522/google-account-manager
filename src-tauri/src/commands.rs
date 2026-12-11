@@ -7,9 +7,11 @@ use zeroize::Zeroizing;
 
 use crate::{
     auto_clipboard::{self, AutoClipboard},
+    diagnostics::{self, LogErr},
     error::{Result, VaultError},
     importer::ImportPreview,
     model::{AccountInput, AccountSummary},
+    package, private_clipboard,
     service::{AccountCode, ImportResult, VaultService, VaultStatus},
 };
 
@@ -38,14 +40,14 @@ pub async fn preview_file(
     let Some(chosen) = chosen else {
         return Ok(None);
     };
-    let path = chosen.into_path().map_err(|_| VaultError::File)?;
+    let path = chosen.into_path().log_err(VaultError::File)?;
     let shared = state.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
         let parsed = crate::tabular::read(&path)?;
         access(&shared, |vault| vault.preview_parsed(parsed)).map(Some)
     })
     .await
-    .map_err(|_| VaultError::Internal)?
+    .log_err(VaultError::Internal)?
 }
 
 #[tauri::command]
@@ -64,12 +66,12 @@ pub async fn export_file(
         .dialog()
         .file()
         .add_filter(label, &[extension])
-        .set_file_name(format!("google-accounts.{extension}"))
+        .set_file_name(format!("accounts.{extension}"))
         .blocking_save_file();
     let Some(chosen) = chosen else {
         return Ok(None);
     };
-    let path = chosen.into_path().map_err(|_| VaultError::File)?;
+    let path = chosen.into_path().log_err(VaultError::File)?;
     let shared = state.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
         let accounts = access(&shared, |vault| vault.export_accounts(ids.as_deref()))?;
@@ -80,14 +82,83 @@ pub async fn export_file(
         }))
     })
     .await
-    .map_err(|_| VaultError::Internal)?
+    .log_err(VaultError::Internal)?
+}
+
+/// 导出带口令的加密迁移包。口令只在 Rust 内用于派生密钥，不落盘、不写日志。
+#[tauri::command]
+pub async fn export_package(
+    app: AppHandle,
+    state: State<'_, SharedVault>,
+    ids: Option<Vec<String>>,
+    passphrase: String,
+) -> Result<Option<ExportResult>> {
+    let passphrase = Zeroizing::new(passphrase);
+    // 先校验口令，避免用户选完保存位置才被告知口令太短。
+    package::check_new_passphrase(&passphrase)?;
+    let chosen = app
+        .dialog()
+        .file()
+        .add_filter("加密迁移包", &[package::EXTENSION])
+        .set_file_name(format!("accounts.{}", package::EXTENSION))
+        .blocking_save_file();
+    let Some(chosen) = chosen else {
+        return Ok(None);
+    };
+    let path = chosen.into_path().log_err(VaultError::File)?;
+    let shared = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let accounts = access(&shared, |vault| vault.export_accounts(ids.as_deref()))?;
+        package::write_file(&path, &accounts, &passphrase, crate::service::now()?)?;
+        Ok(Some(ExportResult {
+            path: path.to_string_lossy().into_owned(),
+            count: accounts.len(),
+        }))
+    })
+    .await
+    .log_err(VaultError::Internal)?
+}
+
+/// 选择迁移包并用口令解密，结果进入和 Excel / CSV 相同的预览确认流程。
+#[tauri::command]
+pub async fn preview_package(
+    app: AppHandle,
+    state: State<'_, SharedVault>,
+    passphrase: String,
+) -> Result<Option<ImportPreview>> {
+    let passphrase = Zeroizing::new(passphrase);
+    if passphrase.is_empty() {
+        return Err(VaultError::Validation(
+            "请输入导出时设置的迁移包口令".into(),
+        ));
+    }
+    access(&state, |vault| {
+        vault.cancel_import();
+        Ok(())
+    })?;
+    let chosen = app
+        .dialog()
+        .file()
+        .add_filter("加密迁移包", &[package::EXTENSION])
+        .blocking_pick_file();
+    let Some(chosen) = chosen else {
+        return Ok(None);
+    };
+    let path = chosen.into_path().log_err(VaultError::File)?;
+    let shared = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let parsed = package::read_file(&path, &passphrase)?;
+        access(&shared, |vault| vault.preview_parsed(parsed)).map(Some)
+    })
+    .await
+    .log_err(VaultError::Internal)?
 }
 
 fn access<T>(
     state: &SharedVault,
     action: impl FnOnce(&mut VaultService) -> Result<T>,
 ) -> Result<T> {
-    let mut vault = state.lock().map_err(|_| VaultError::Internal)?;
+    let mut vault = state.lock().log_err(VaultError::Internal)?;
     action(&mut vault)
 }
 
@@ -125,6 +196,12 @@ pub async fn toggle_favorite(state: State<'_, SharedVault>, id: String) -> Resul
     access(&state, |vault| vault.favorite(&id))
 }
 
+/// 详情面板里直接改备注；长度等规则与保存账号相同（最多 4000 字）。
+#[tauri::command]
+pub async fn update_notes(state: State<'_, SharedVault>, id: String, notes: String) -> Result<()> {
+    access(&state, |vault| vault.set_notes(&id, notes))
+}
+
 #[tauri::command]
 pub async fn preview_clipboard(
     app: AppHandle,
@@ -136,16 +213,12 @@ pub async fn preview_clipboard(
         Ok(())
     })?;
     let sequence = auto_clipboard::sequence_number();
-    let text = Zeroizing::new(
-        app.clipboard()
-            .read_text()
-            .map_err(|_| VaultError::Clipboard)?,
-    );
+    let text = Zeroizing::new(app.clipboard().read_text().log_err(VaultError::Clipboard)?);
     let preview = access(&state, |vault| vault.preview(&text))?;
     if sequence == auto_clipboard::sequence_number() {
         monitor
             .lock()
-            .map_err(|_| VaultError::Internal)?
+            .log_err(VaultError::Internal)?
             .acknowledge(sequence, &text);
     }
     Ok(preview)
@@ -160,7 +233,7 @@ pub async fn detect_clipboard(
     let sequence = auto_clipboard::sequence_number();
     if !monitor
         .lock()
-        .map_err(|_| VaultError::Internal)?
+        .log_err(VaultError::Internal)?
         .should_read(sequence)
     {
         return Ok(None);
@@ -179,7 +252,7 @@ pub async fn detect_clipboard(
         if vault.has_pending_import() {
             return Ok(None);
         }
-        let mut monitor = monitor.lock().map_err(|_| VaultError::Internal)?;
+        let mut monitor = monitor.lock().log_err(VaultError::Internal)?;
         let Some(parsed) = monitor.inspect(sequence, &text) else {
             return Ok(None);
         };
@@ -249,18 +322,15 @@ pub async fn copy_field(
 ) -> Result<()> {
     let text = access(&state, |vault| vault.field(&id, &field))?;
     let generation = {
-        let mut monitor = monitor.lock().map_err(|_| VaultError::Internal)?;
+        let mut monitor = monitor.lock().log_err(VaultError::Internal)?;
         let generation = monitor.own_copy(&text);
-        app.clipboard()
-            .write_text(text.as_str())
-            .map_err(|_| VaultError::Clipboard)?;
-        let actual = Zeroizing::new(
-            app.clipboard()
-                .read_text()
-                .map_err(|_| VaultError::Clipboard)?,
-        );
+        private_clipboard::write_text(text.as_str())?;
+        let actual = Zeroizing::new(app.clipboard().read_text().log_err(VaultError::Clipboard)?);
         if *actual != *text {
-            return Err(VaultError::Clipboard);
+            return Err(diagnostics::fault(
+                VaultError::Clipboard,
+                "写入后读回的剪贴板内容不一致，可能被其他程序改写",
+            ));
         }
         generation
     };
@@ -300,7 +370,7 @@ pub async fn backup_vault(app: AppHandle, state: State<'_, SharedVault>) -> Resu
     let Some(chosen) = chosen else {
         return Ok(None);
     };
-    let path = chosen.into_path().map_err(|_| VaultError::File)?;
+    let path = chosen.into_path().log_err(VaultError::File)?;
     access(&state, |vault| vault.backup(&path))?;
     Ok(Some(path.to_string_lossy().into_owned()))
 }
@@ -318,11 +388,11 @@ pub async fn restore_vault(
     let Some(chosen) = chosen else {
         return Ok(None);
     };
-    let path = chosen.into_path().map_err(|_| VaultError::File)?;
+    let path = chosen.into_path().log_err(VaultError::File)?;
     let shared = state.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
         access(&shared, |vault| vault.restore(&path)).map(Some)
     })
     .await
-    .map_err(|_| VaultError::Internal)?
+    .log_err(VaultError::Internal)?
 }

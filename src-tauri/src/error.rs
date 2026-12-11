@@ -1,4 +1,8 @@
+use std::panic::Location;
+
 use serde::Serialize;
+
+use crate::diagnostics;
 
 /// Errors exposed over IPC contain only safe, actionable messages.
 #[derive(Debug, thiserror::Error, Serialize)]
@@ -22,14 +26,36 @@ pub enum VaultError {
     Internal,
 }
 
+impl VaultError {
+    /// 与 IPC 返回的 `code` 字段一致，诊断日志也用它做分类。
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::Validation(_) => "Validation",
+            Self::LegacyFormat => "LegacyFormat",
+            Self::LocalProtection => "LocalProtection",
+            Self::Database => "Database",
+            Self::Integrity => "Integrity",
+            Self::File => "File",
+            Self::Clipboard => "Clipboard",
+            Self::Internal => "Internal",
+        }
+    }
+}
+
+// 两个 From 是 `?` 自动转换的入口，track_caller 让日志指向触发错误的那行 `?`。
+// rusqlite 与 std::io 的错误描述只含 SQL 约束、系统错误码等信息，不含绑定的账号数据。
 impl From<rusqlite::Error> for VaultError {
-    fn from(_: rusqlite::Error) -> Self {
+    #[track_caller]
+    fn from(cause: rusqlite::Error) -> Self {
+        diagnostics::record("ERROR", "Database", &cause, Location::caller());
         Self::Database
     }
 }
 
 impl From<std::io::Error> for VaultError {
-    fn from(_: std::io::Error) -> Self {
+    #[track_caller]
+    fn from(cause: std::io::Error) -> Self {
+        diagnostics::record("ERROR", "File", &cause, Location::caller());
         Self::File
     }
 }

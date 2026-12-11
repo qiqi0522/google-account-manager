@@ -17,6 +17,9 @@ if errorlevel 1 exit /b 1
 call npm.cmd run tauri -- build
 if errorlevel 1 exit /b 1
 if not exist release mkdir release
-copy /y src-tauri\target\release\google-account-manager.exe release\AccountManager.exe >nul
-copy /y src-tauri\target\release\google-account-manager.exe release\AccountVault.exe >nul
-copy /y "src-tauri\target\release\bundle\nsis\Google Account Manager_0.1.4_x64-setup.exe" "release\AccountManager_0.1.4_x64-setup.exe" >nul
+copy /y src-tauri\target\release\account-manager.exe release\AccountManager.exe >nul
+copy /y src-tauri\target\release\account-manager.exe release\AccountVault.exe >nul
+rem 安装包文件名带版本号，版本号统一从 package.json 读取
+for /f "usebackq delims=" %%v in (`node -p "require('./package.json').version"`) do set "APP_VERSION=%%v"
+copy /y "src-tauri\target\release\bundle\nsis\Account Manager_%APP_VERSION%_x64-setup.exe" "release\AccountManager_%APP_VERSION%_x64-setup.exe" >nul
+if errorlevel 1 exit /b 1

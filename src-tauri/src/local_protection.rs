@@ -2,6 +2,7 @@ use zeroize::Zeroizing;
 
 use crate::{
     crypto::VaultKey,
+    diagnostics,
     error::{Result, VaultError},
 };
 
@@ -63,6 +64,17 @@ fn transform(input: &[u8], decrypt: bool) -> Result<Zeroizing<Vec<u8>>> {
         }
     };
     if success == 0 || output.0.pbData.is_null() || output.0.cbData == 0 {
+        // 必须紧跟在 DPAPI 调用之后读取，Windows 错误码能区分“换了用户/电脑”和“数据损坏”。
+        let cause = std::io::Error::last_os_error();
+        diagnostics::record(
+            "ERROR",
+            VaultError::LocalProtection.code(),
+            &format_args!(
+                "DPAPI {} 失败：{cause}",
+                if decrypt { "解密" } else { "加密" }
+            ),
+            std::panic::Location::caller(),
+        );
         return Err(VaultError::LocalProtection);
     }
     // DPAPI returns a readable allocation of cbData bytes, owned by the guard below.

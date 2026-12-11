@@ -242,3 +242,45 @@ fn login_copy_fields_return_original_password_and_the_complete_four_part_record(
     );
     assert_eq!(&*service.field(&id, "record").unwrap(), TEST_RECORD);
 }
+
+#[test]
+fn platforms_are_detected_from_email_unless_chosen_and_notes_change_alone() {
+    let (_folder, mut vault) = new_vault();
+    let preview = vault
+        .preview(
+            "carol@outlook.com----fictional-pass--------\ndan@company.cn----fictional-pass--------",
+        )
+        .unwrap();
+    assert_eq!(preview.providers, ["microsoft", "other"]);
+    vault.commit_import("skip", "").unwrap();
+    let list = vault.list().unwrap();
+    let find = |email: &str| list.iter().find(|a| a.email == email).unwrap();
+    assert_eq!(find("carol@outlook.com").provider, "microsoft");
+    assert_eq!(find("dan@company.cn").provider, "other");
+
+    // 企业域名的 Google Workspace 等识别不出的情况，手动选择优先于自动识别。
+    let dan = find("dan@company.cn").id.clone();
+    let mut input = vault.get(&dan).unwrap();
+    input.provider = "Google".into();
+    vault.save(Some(&dan), input.clone()).unwrap();
+    assert_eq!(vault.get(&dan).unwrap().provider, "google");
+    input.provider = "auto".into();
+    vault.save(Some(&dan), input.clone()).unwrap();
+    assert_eq!(vault.get(&dan).unwrap().provider, "other");
+    input.provider = "myspace".into();
+    assert!(matches!(
+        vault.save(Some(&dan), input),
+        Err(VaultError::Validation(_))
+    ));
+
+    // 只改备注，密码等其他字段保持原样。
+    vault.set_notes(&dan, "新的备注\n第二行".into()).unwrap();
+    let after = vault.get(&dan).unwrap();
+    assert_eq!(after.notes, "新的备注\n第二行");
+    assert_eq!(after.password, "fictional-pass");
+    assert!(matches!(
+        vault.set_notes(&dan, "长".repeat(4001)),
+        Err(VaultError::Validation(_))
+    ));
+    assert!(vault.set_notes("missing", String::new()).is_err());
+}

@@ -155,3 +155,24 @@ fn xlsx_guard_rejects_forged_dimensions_and_oversized_expansion() {
     }
     assert!(xlsx_guard::check(&zip.finish().unwrap().into_inner()).is_err());
 }
+
+#[test]
+fn platform_column_accepts_names_and_aliases_and_blank_means_detect() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("platforms.csv");
+    std::fs::write(
+        &file,
+        "邮箱,密码,平台\ncarol@gmail.com,fictional,\nx@corp.cn,fictional,Google\ny@corp.cn,fictional,Outlook\nz@corp.cn,fictional,myspace\n",
+    )
+    .unwrap();
+    let parsed = read(&file).unwrap();
+    let providers: Vec<_> = parsed
+        .accounts
+        .iter()
+        .map(|a| a.provider.as_str())
+        .collect();
+    assert_eq!(providers, ["google", "google", "microsoft"]);
+    assert_eq!(parsed.errors.len(), 1);
+    assert_eq!(parsed.errors[0].line, 5);
+    assert!(parsed.errors[0].message.contains("平台"));
+}

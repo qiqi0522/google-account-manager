@@ -9,10 +9,12 @@ use zeroize::Zeroizing;
 
 use crate::{
     crypto::{self, VaultKey},
+    diagnostics::{self, LogErr},
     error::{Result, VaultError},
     importer::{self, ImportPreview, ParsedImport},
     local_protection,
     model::{AccountInput, AccountSummary, MAX_ACCOUNTS},
+    platform,
     repository::{RecordWrite, Repository},
     totp::{self, TotpCode},
 };
@@ -24,6 +26,8 @@ const VERIFIER_TEXT: &[u8] = b"account-vault-verified-v1";
 #[serde(rename_all = "camelCase")]
 pub struct VaultStatus {
     pub database_path: String,
+    /// 诊断日志文件位置，方便用户反馈问题时找到它。
+    pub log_path: Option<String>,
 }
 
 #[derive(Serialize, Default)]
@@ -72,6 +76,7 @@ impl VaultService {
     pub fn status(&self) -> Result<VaultStatus> {
         Ok(VaultStatus {
             database_path: self.repository.path.to_string_lossy().into_owned(),
+            log_path: diagnostics::log_path(),
         })
     }
 
@@ -86,7 +91,7 @@ impl VaultService {
             .map(|row| {
                 let text = crypto::decrypt(key, &row.payload, &row.id)?;
                 let account: AccountInput =
-                    serde_json::from_slice(&text).map_err(|_| VaultError::Integrity)?;
+                    serde_json::from_slice(&text).log_err(VaultError::Integrity)?;
                 Ok(AccountSummary::from_input(row.id, &account, row.updated_at))
             })
             .collect()
@@ -97,21 +102,21 @@ impl VaultService {
         let key = &self.key;
         let row = self.repository.get(id)?;
         let plaintext = crypto::decrypt(key, &row.payload, &row.id)?;
-        serde_json::from_slice(&plaintext).map_err(|_| VaultError::Integrity)
+        serde_json::from_slice(&plaintext).log_err(VaultError::Integrity)
     }
 
     /// Validate and save; duplicate edits never silently replace a different account.
     pub fn save(&mut self, id: Option<&str>, account: AccountInput) -> Result<String> {
         let account = account.validate()?;
         let key = &self.key;
-        let hash = crypto::email_hash(key, &account.email)?;
+        let hash = crypto::email_hash(key, &platform::identity(&account.provider, &account.email))?;
         let existing = self.repository.find_id(&hash)?;
         if existing
             .as_deref()
             .is_some_and(|existing_id| Some(existing_id) != id)
         {
             return Err(VaultError::Validation(
-                "此邮箱已存在，请编辑现有账号".into(),
+                "此账号已存在，请编辑现有账号".into(),
             ));
         }
         if let Some(id) = id {
@@ -125,8 +130,7 @@ impl VaultService {
         let id = id
             .map(str::to_owned)
             .unwrap_or_else(|| Uuid::new_v4().to_string());
-        let plaintext =
-            Zeroizing::new(serde_json::to_vec(&account).map_err(|_| VaultError::Internal)?);
+        let plaintext = Zeroizing::new(serde_json::to_vec(&account).log_err(VaultError::Internal)?);
         let payload = crypto::encrypt(key, &plaintext, &id)?;
         self.repository.save(&id, &hash, &payload, now()?)?;
         Ok(id)
@@ -135,6 +139,14 @@ impl VaultService {
     /// Delete after the UI's explicit account confirmation.
     pub fn delete(&mut self, id: &str) -> Result<()> {
         self.repository.delete(id)
+    }
+
+    /// 详情面板直接修改备注：只改备注，密码等字段不经过界面。
+    pub fn set_notes(&mut self, id: &str, notes: String) -> Result<()> {
+        let mut account = self.get(id)?;
+        account.notes = notes;
+        self.save(Some(id), account)?;
+        Ok(())
     }
 
     /// Toggle favorites without returning secrets over IPC.
@@ -159,11 +171,12 @@ impl VaultService {
         let existing: std::collections::HashSet<_> = self
             .list()?
             .into_iter()
-            .map(|account| account.email)
+            .map(|account| platform::identity(&account.provider, &account.email))
             .collect();
         let mut seen = std::collections::HashSet::new();
         for account in &parsed.accounts {
-            if seen.insert(&account.email) && existing.contains(&account.email) {
+            let identity = platform::identity(&account.provider, &account.email);
+            if seen.insert(identity.clone()) && existing.contains(&identity) {
                 duplicates += 1;
             }
         }
@@ -177,6 +190,12 @@ impl VaultService {
                 .iter()
                 .take(100)
                 .map(|account| account.email.clone())
+                .collect(),
+            providers: parsed
+                .accounts
+                .iter()
+                .take(100)
+                .map(|account| account.provider.clone())
                 .collect(),
             errors: parsed
                 .errors
@@ -217,7 +236,7 @@ impl VaultService {
                 continue;
             }
             let plaintext = crypto::decrypt(&self.key, &row.payload, &row.id)?;
-            accounts.push(serde_json::from_slice(&plaintext).map_err(|_| VaultError::Integrity)?);
+            accounts.push(serde_json::from_slice(&plaintext).log_err(VaultError::Integrity)?);
         }
         if wanted
             .as_ref()
@@ -371,18 +390,26 @@ impl VaultService {
         let mut existing: std::collections::HashMap<_, _> = self
             .list()?
             .into_iter()
-            .map(|summary| (summary.email.clone(), summary))
+            .map(|summary| {
+                (
+                    platform::identity(&summary.provider, &summary.email),
+                    summary,
+                )
+            })
             .collect();
         let key = &self.key;
         let timestamp = now()?;
         let mut writes = Vec::with_capacity(accounts.len());
         for mut account in accounts {
-            let old = existing.get(&account.email);
+            let identity = platform::identity(&account.provider, &account.email);
+            let old = existing.get(&identity);
             if old.is_some() && mode == "skip" {
                 result.skipped += 1;
                 continue;
             }
             let id = if let Some(old) = old {
+                // 重复更新只替换凭据，保留用户已经指定的平台及管理字段。
+                account.provider.clone_from(&old.provider);
                 account.group.clone_from(&old.group);
                 account.notes.clone_from(&old.notes);
                 account.status.clone_from(&old.status);
@@ -397,15 +424,15 @@ impl VaultService {
                 Uuid::new_v4().to_string()
             };
             let plaintext =
-                Zeroizing::new(serde_json::to_vec(&account).map_err(|_| VaultError::Internal)?);
+                Zeroizing::new(serde_json::to_vec(&account).log_err(VaultError::Internal)?);
             writes.push(RecordWrite {
                 id: id.clone(),
-                hash: crypto::email_hash(key, &account.email)?,
+                hash: crypto::email_hash(key, &identity)?,
                 payload: crypto::encrypt(key, &plaintext, &id)?,
                 timestamp,
             });
             existing.insert(
-                account.email.clone(),
+                identity,
                 AccountSummary::from_input(id, &account, timestamp),
             );
             if existing.len() > MAX_ACCOUNTS {
@@ -430,7 +457,10 @@ fn existing_key(repository: &Repository) -> Result<VaultKey> {
     if !crypto::decrypt(&key, &verifier, VERIFIER_CONTEXT)
         .is_ok_and(|plain| *plain == VERIFIER_TEXT)
     {
-        return Err(VaultError::Integrity);
+        return Err(diagnostics::fault(
+            VaultError::Integrity,
+            "本机密钥校验串不匹配，数据库头可能损坏",
+        ));
     }
     Ok(key)
 }
@@ -439,7 +469,7 @@ fn existing_key(repository: &Repository) -> Result<VaultKey> {
 pub fn now() -> Result<u64> {
     Ok(SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_err(|_| VaultError::Internal)?
+        .log_err(VaultError::Internal)?
         .as_secs())
 }
 
@@ -447,5 +477,7 @@ pub fn now() -> Result<u64> {
 mod direct_start_tests;
 #[cfg(test)]
 mod performance_tests;
+#[cfg(test)]
+mod platform_tests;
 #[cfg(test)]
 mod tests;

@@ -7,26 +7,26 @@ import {
   ShieldCheck,
   Upload,
 } from "lucide-react";
+import { APP_VERSION } from "../version";
+import { PageHeading } from "./Feedback";
 
 /** Backup commands use native Rust dialogs; the WebView receives no arbitrary file permissions. */
 export function Settings({
   databasePath,
+  logPath,
   busy,
   onBackup,
   onRestore,
 }: {
   databasePath: string;
+  logPath?: string | null;
   busy: boolean;
   onBackup: () => void;
   onRestore: () => void;
 }) {
   return (
     <div className="settings-page">
-      <div className="settings-heading">
-        <span className="eyebrow">MADE FOR YOUR PEACE OF MIND</span>
-        <h1>安全感，来自掌控。</h1>
-        <p>管理你的本地存储与账号备份。</p>
-      </div>
+      <PageHeading title="设置与备份" subtitle="本地存储、加密备份都在这里管理。" />
       <section className="settings-card panel">
         <div className="settings-icon">
           <HardDrive size={24} />
@@ -36,6 +36,11 @@ export function Settings({
           <p>SQLite 数据库仅保存在当前电脑。所有账号字段均加密存储。</p>
           <code className="database-path">{databasePath}</code>
           <span className="small muted">数据库中的表结构可见，账号内容以密文保存。</span>
+          <h4 className="settings-subtitle">诊断日志</h4>
+          <code className="database-path">{logPath || "日志目录不可用"}</code>
+          <span className="small muted">
+            只记录出错的类别、位置和系统原因，不包含账号、密码或验证码；遇到问题时可以把它发给维护者。
+          </span>
         </div>
         <span className="pill lime">
           <span className="dot" /> 本地存储
@@ -85,8 +90,8 @@ export function Settings({
       <div className="roadmap-note">
         <span className="dot" />
         <p>
-          <b>Google Edition · v0.1.4</b> 当前版本支持 Google 账号及对应的 2FA
-          验证器。后续平台将复用同一个本地数据库。
+          <b>账号管家 · v{APP_VERSION}</b> 支持 Google、Microsoft、Apple、QQ、网易等邮箱账号及对应的
+          2FA，按邮箱域名自动识别平台，企业自有域名可在编辑时手动指定。
         </p>
       </div>
     </div>

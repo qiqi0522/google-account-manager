@@ -7,7 +7,10 @@ use rand::{RngCore, rngs::OsRng};
 use sha2::Sha256;
 use zeroize::Zeroizing;
 
-use crate::error::{Result, VaultError};
+use crate::{
+    diagnostics::LogErr,
+    error::{Result, VaultError},
+};
 
 /// AES-GCM uses a fresh 96-bit nonce; account keys contain separate encryption and lookup halves.
 const NONCE_BYTES: usize = 12;
@@ -22,7 +25,7 @@ pub fn random_bytes<const N: usize>() -> [u8; N] {
 
 /// Encrypt a payload with a fresh nonce and authenticate its owning record ID.
 pub fn encrypt(key: &VaultKey, plaintext: &[u8], context: &str) -> Result<Vec<u8>> {
-    let cipher = Aes256Gcm::new_from_slice(&key[..32]).map_err(|_| VaultError::Internal)?;
+    let cipher = Aes256Gcm::new_from_slice(&key[..32]).log_err(VaultError::Internal)?;
     let nonce = random_bytes::<NONCE_BYTES>();
     let mut output = nonce.to_vec();
     let encrypted = cipher
@@ -33,7 +36,7 @@ pub fn encrypt(key: &VaultKey, plaintext: &[u8], context: &str) -> Result<Vec<u8
                 aad: context.as_bytes(),
             },
         )
-        .map_err(|_| VaultError::Internal)?;
+        .log_err(VaultError::Internal)?;
     output.extend_from_slice(&encrypted);
     Ok(output)
 }
@@ -43,10 +46,10 @@ pub fn decrypt(key: &VaultKey, ciphertext: &[u8], context: &str) -> Result<Zeroi
     if ciphertext.len() < NONCE_BYTES + 16 {
         return Err(VaultError::Integrity);
     }
-    let cipher = Aes256Gcm::new_from_slice(&key[..32]).map_err(|_| VaultError::Internal)?;
+    let cipher = Aes256Gcm::new_from_slice(&key[..32]).log_err(VaultError::Internal)?;
     let nonce: [u8; NONCE_BYTES] = ciphertext[..NONCE_BYTES]
         .try_into()
-        .map_err(|_| VaultError::Integrity)?;
+        .log_err(VaultError::Integrity)?;
     cipher
         .decrypt(
             &Nonce::from(nonce),
@@ -56,13 +59,13 @@ pub fn decrypt(key: &VaultKey, ciphertext: &[u8], context: &str) -> Result<Zeroi
             },
         )
         .map(Zeroizing::new)
-        .map_err(|_| VaultError::Integrity)
+        .log_err(VaultError::Integrity)
 }
 
 /// Produce a keyed, non-reversible normalized email index for deduplication.
 pub fn email_hash(key: &VaultKey, email: &str) -> Result<Vec<u8>> {
     let mut mac =
-        <Hmac<Sha256> as Mac>::new_from_slice(&key[32..]).map_err(|_| VaultError::Internal)?;
+        <Hmac<Sha256> as Mac>::new_from_slice(&key[32..]).log_err(VaultError::Internal)?;
     mac.update(email.as_bytes());
     Ok(mac.finalize().into_bytes().to_vec())
 }

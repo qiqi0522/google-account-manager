@@ -4,7 +4,10 @@ use serde::Serialize;
 use sha1::Sha1;
 use zeroize::Zeroizing;
 
-use crate::error::{Result, VaultError};
+use crate::{
+    diagnostics::LogErr,
+    error::{Result, VaultError},
+};
 
 /// Google-compatible TOTP uses SHA1, six digits and a 30-second UTC step.
 pub const PERIOD: u64 = 30;
@@ -42,19 +45,19 @@ pub fn generate(secret: &str, timestamp: u64) -> Result<TotpCode> {
     let key = Zeroizing::new(
         BASE32_NOPAD
             .decode(secret.as_bytes())
-            .map_err(|_| VaultError::Integrity)?,
+            .log_err(VaultError::Integrity)?,
     );
     if key.is_empty() {
         return Err(VaultError::Validation("此账号尚未设置 2FA 密钥".into()));
     }
-    let mut mac = <Hmac<Sha1> as Mac>::new_from_slice(&key).map_err(|_| VaultError::Internal)?;
+    let mut mac = <Hmac<Sha1> as Mac>::new_from_slice(&key).log_err(VaultError::Internal)?;
     mac.update(&(timestamp / PERIOD).to_be_bytes());
     let digest = mac.finalize().into_bytes();
     let offset = (digest[19] & 0x0f) as usize;
     let number = u32::from_be_bytes(
         digest[offset..offset + 4]
             .try_into()
-            .map_err(|_| VaultError::Internal)?,
+            .log_err(VaultError::Internal)?,
     ) & 0x7fff_ffff;
     Ok(TotpCode {
         code: format!("{:06}", number % 1_000_000),

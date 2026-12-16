@@ -66,6 +66,7 @@ test("cards select details, where login copy actions are available without dupli
   expect(await readCopies()).toEqual(["alice@example.com", "fictional-login-password"]);
   await expect(page.locator("body")).not.toContainText("fictional-login-password");
   await row.getByRole("button", { name: "更多复制 alice@example.com", exact: true }).click();
+  await expect(row.locator(".copy-options")).toBeInViewport({ ratio: 1 });
   await row.getByRole("button", { name: "复制备用邮箱", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("备用邮箱已复制");
   await row.getByRole("button", { name: "更多复制 alice@example.com", exact: true }).click();

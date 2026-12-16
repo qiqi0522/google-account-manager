@@ -1,5 +1,5 @@
 import { Copy, MoreHorizontal } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { type CSSProperties, useId, useRef, useState } from "react";
 import type { AccountSummary, CopyField } from "../types";
 
 /** Visible login shortcuts keep credentials in Rust and place secondary fields in a native popover. */
@@ -14,7 +14,7 @@ export function CopyActions({
 }) {
   const id = useId();
   const popover = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState({ left: 0, top: 0 });
+  const [position, setPosition] = useState<CSSProperties>();
   function copy(field: CopyField) {
     popover.current?.hidePopover();
     onCopy(account.id, field);
@@ -49,9 +49,15 @@ export function CopyActions({
         popoverTarget={id}
         onClick={(event) => {
           const bounds = event.currentTarget.getBoundingClientRect();
+          // 让浏览器按实际内容排版，朝剩余空间较大的一侧展开。
+          const below = window.innerHeight - bounds.bottom;
+          const gap = 8;
           setPosition({
-            left: Math.max(12, Math.min(bounds.left, window.innerWidth - 246)),
-            top: Math.max(12, Math.min(bounds.bottom + 6, window.innerHeight - 230)),
+            right: window.innerWidth - bounds.right,
+            ...(bounds.top > below
+              ? { bottom: window.innerHeight - bounds.top + gap }
+              : { top: bounds.bottom + gap }),
+            maxHeight: Math.max(bounds.top, below) - gap - 12,
           });
         }}
       >

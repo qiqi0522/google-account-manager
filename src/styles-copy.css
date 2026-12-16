@@ -293,90 +293,16 @@
   color: var(--ink);
 }
 
-/* 底部快捷复制条 */
-.detail-copy-section h4 {
-  font-size: 12px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.74);
-  margin-bottom: 8px;
-}
-.login-copy-actions {
-  display: flex;
-  gap: 4px;
-  padding: 5px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.22);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-.copy-shortcut {
-  flex: 1;
-  height: 40px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: #fff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 13px;
-  white-space: nowrap;
-  transition: background 0.18s;
-}
-.copy-shortcut:first-child {
+.copy-record {
+  flex-shrink: 0;
+  height: 44px;
   background: var(--mint);
   color: var(--ink);
   font-weight: 600;
+  box-shadow: var(--glint);
 }
-.copy-shortcut:first-child:hover:not(:disabled) {
+.copy-record:hover:not(:disabled) {
   background: var(--accent-soft);
-}
-.copy-shortcut:not(:first-child):hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.14);
-}
-.copy-options {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  width: 236px;
-  padding: 8px;
-  border-radius: 18px;
-  border: 1px solid var(--glass-border);
-  background: var(--popover);
-  box-shadow: var(--shadow-float);
-  color: var(--ink);
-  backdrop-filter: var(--frost);
-}
-.copy-options-label {
-  display: block;
-  padding: 6px 10px 8px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.copy-options button {
-  width: 100%;
-  border: 0;
-  background: none;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px;
-  border-radius: 12px;
-  font-size: 14px;
-  text-align: left;
-}
-.copy-options button svg {
-  margin-top: 3px;
-  color: var(--muted);
-}
-.copy-options button:hover:not(:disabled) {
-  background: var(--surface-soft);
-}
-.copy-options small {
-  display: block;
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 2px;
 }
 
 /* 未选中账号时的占位 */

@@ -18,7 +18,6 @@ import { displayCode, displayDate } from "../helpers";
 import { platformOf } from "../platforms";
 import type { CopyField } from "../types";
 import { type AccountCode, type AccountSummary, STATUS_LABELS } from "../types";
-import { CopyActions } from "./CopyActions";
 import { NotesField } from "./NotesField";
 import { PlatformMark } from "./PlatformMark";
 
@@ -170,7 +169,7 @@ export function AccountDetail({
           <MousePointerClick size={20} />
         </span>
         <h3>选择一个账号</h3>
-        <p>点击左侧的账号卡片，这里会显示登录资料、动态验证码和快捷复制。</p>
+        <p>选择左侧账号后，可以查看登录资料、复制验证码或完整账号。</p>
         <span className="glass-chip">
           <ShieldCheck size={14} /> 密码只在你需要时解密
         </span>
@@ -268,7 +267,7 @@ export function AccountDetail({
             <button
               type="button"
               className="field-action"
-              aria-label="复制邮箱"
+              aria-label="复制账号"
               disabled={busy}
               onClick={() => onCopy(account.id, "email")}
             >
@@ -324,10 +323,16 @@ export function AccountDetail({
         />
       </div>
 
-      <section className="detail-copy-section" aria-label="登录快捷复制">
-        <h4>登录快捷复制</h4>
-        <CopyActions account={account} busy={busy} onCopy={onCopy} />
-      </section>
+      <button
+        type="button"
+        className="button full copy-record"
+        title="复制登录账号、密码、备用邮箱和 2FA 密钥"
+        disabled={busy}
+        onClick={() => onCopy(account.id, "record")}
+      >
+        <Copy size={16} />
+        复制完整账号
+      </button>
     </aside>
   );
 }

@@ -93,7 +93,7 @@ test("Ctrl+F, Ctrl+N and Escape drive search, adding and the detail panel", asyn
   await expect(search).toHaveValue("");
 
   await page.getByRole("button", { name: "查看账号 alice@example.com", exact: true }).click();
-  await expect(page.getByRole("region", { name: "登录快捷复制" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "复制完整账号", exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByText("选择一个账号")).toBeVisible();
 

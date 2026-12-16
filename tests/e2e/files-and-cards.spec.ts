@@ -126,7 +126,9 @@ test("cards are default, list is optional and persistent, and actions stay in th
     page.getByTestId("account-grid").getByRole("button", { name: /^删除 / }),
   ).toHaveCount(12);
   await page.getByRole("button", { name: "查看账号 user0@example.com", exact: true }).click();
-  await expect(page.getByRole("region", { name: "登录快捷复制" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "复制备用邮箱" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "复制动态验证码" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "复制完整账号", exact: true })).toBeEnabled();
   await expect(page.getByRole("button", { name: "删除账号", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "列表", exact: true }).click();
   await expect(page.getByRole("table")).toBeVisible();

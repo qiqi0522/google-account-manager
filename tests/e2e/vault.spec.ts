@@ -312,7 +312,7 @@ test("cards delete after confirmation, notes are edited in place, platforms can 
   await expect(box).toHaveValue("产品与协作工具");
   await box.fill("临时内容");
   await box.press("Escape");
-  await expect(page.getByRole("region", { name: "登录快捷复制" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "复制完整账号", exact: true })).toBeVisible();
   await expect(notesButton).toContainText("产品与协作工具");
   await notesButton.click();
   await box.fill("新备注\n第二行");
@@ -415,7 +415,7 @@ test("themed dropdowns work from the keyboard and Escape only closes the list", 
   await expect(page.getByRole("listbox")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("listbox")).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "登录快捷复制" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "复制完整账号", exact: true })).toBeVisible();
 
   // 点外面关闭，不改值。
   await sort.click();

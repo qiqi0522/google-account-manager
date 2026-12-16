@@ -1,9 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { installNativeEvents } from "./native-events";
 
-test("cards select details, where login copy actions are available without duplicates", async ({
-  page,
-}) => {
+test("详情页一键复制完整账号，并保留各字段的独立复制入口", async ({ page }) => {
   await installNativeEvents(page);
   await page.addInitScript(() => {
     const account = {
@@ -32,12 +30,12 @@ test("cards select details, where login copy actions are available without dupli
           if (command === "detect_clipboard") return null;
           if (command === "get_codes") return [{ id: account.id, code: "005924", remaining: 20 }];
           if (command === "copy_field") {
+            if (args.id !== account.id) throw new Error("账号不匹配");
             const values: Record<string, string> = {
               email: account.email,
               password: "fictional-login-password",
               recovery: account.recoveryEmail,
               totp: "005924",
-              credentials: "alice@example.com\tfictional-login-password",
               record:
                 "alice@example.com----fictional-login-password----backup@example.com----JBSWY3DPEHPK3PXP",
             };
@@ -54,26 +52,33 @@ test("cards select details, where login copy actions are available without dupli
   // 复制只在右侧详情里；卡片上只有收藏和删除（删除会先弹确认）。
   await expect(grid.getByRole("button", { name: /复制/ })).toHaveCount(0);
   await page.getByRole("button", { name: "查看账号 alice@example.com", exact: true }).click();
-  const row = page.getByRole("region", { name: "登录快捷复制" });
-  await row.getByRole("button", { name: "复制账号 alice@example.com", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("账号已复制");
-  await row.getByRole("button", { name: "复制密码 alice@example.com", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("密码已复制");
   const readCopies = () =>
     page.evaluate(
       () => (window as unknown as { __copiedLoginValues: string[] }).__copiedLoginValues,
     );
-  expect(await readCopies()).toEqual(["alice@example.com", "fictional-login-password"]);
-  await expect(page.locator("body")).not.toContainText("fictional-login-password");
-  await row.getByRole("button", { name: "更多复制 alice@example.com", exact: true }).click();
-  await expect(row.locator(".copy-options")).toBeInViewport({ ratio: 1 });
-  await row.getByRole("button", { name: "复制备用邮箱", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("备用邮箱已复制");
-  await row.getByRole("button", { name: "更多复制 alice@example.com", exact: true }).click();
-  await page.getByRole("button", { name: "复制验证码", exact: true }).click();
-  expect((await readCopies()).at(-1)).toBe("005924");
-  await row.getByRole("button", { name: "更多复制 alice@example.com", exact: true }).click();
-  await page.getByRole("button", { name: "复制完整账号", exact: true }).click();
-  expect((await readCopies()).at(-1)).toContain("----fictional-login-password----");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("复制完整账号").click();
+  await expect(page.getByRole("status")).toContainText("完整账号已复制");
+  expect(await readCopies()).toEqual([
+    "alice@example.com----fictional-login-password----backup@example.com----JBSWY3DPEHPK3PXP",
+  ]);
+  await expect(page.getByText("登录快捷复制")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /更多复制|复制账号与密码/ })).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText("JBSWY3DPEHPK3PXP");
+  await button("复制账号").click();
+  await expect(page.getByRole("status")).toContainText("账号已复制");
+  await button("复制密码").click();
+  await expect(page.getByRole("status")).toContainText("密码已复制");
+  await button("复制备用邮箱").click();
+  await expect(page.getByRole("status")).toContainText("备用邮箱已复制");
+  await button("复制动态验证码").click();
+  await expect(page.getByRole("status")).toContainText("验证码已复制");
+  expect((await readCopies()).slice(1)).toEqual([
+    "alice@example.com",
+    "fictional-login-password",
+    "backup@example.com",
+    "005924",
+  ]);
+  await expect(page.locator("body")).not.toContainText("fictional-login-password");
 });

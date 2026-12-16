@@ -1,4 +1,4 @@
-/* 详情面板：深色渐变玻璃，对应参考图右侧浮层 */
+/* 详情面板使用深色玻璃，输入内容和验证码用高对比文字。 */
 .detail-panel {
   margin: 6px 12px 12px 0;
   min-height: 0;
@@ -10,18 +10,25 @@
   flex-direction: column;
   gap: 16px;
   background:
-    radial-gradient(110% 55% at 0% 0%, rgba(176, 208, 72, 0.5), transparent 62%),
-    radial-gradient(90% 55% at 100% 100%, rgba(226, 122, 96, 0.68), transparent 66%),
-    linear-gradient(172deg, #262d15 0%, #414c26 36%, #574634 70%, #6f4135 100%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 24px 60px rgba(40, 40, 20, 0.28);
+    radial-gradient(ellipse 120% 48% at 100% 0%, rgba(57, 157, 99, 0.38), transparent 70%),
+    radial-gradient(ellipse 120% 38% at 0% 104%, rgba(65, 146, 103, 0.25), transparent 75%),
+    linear-gradient(
+      160deg,
+      rgba(23, 32, 28, 0.96),
+      rgba(7, 12, 10, 0.94) 52%,
+      rgba(18, 27, 23, 0.96)
+    );
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow:
+    var(--glint),
+    0 14px 34px -8px rgba(8, 25, 16, 0.24);
 }
 .detail-panel::-webkit-scrollbar-thumb {
   background-color: rgba(255, 255, 255, 0.25);
 }
 .detail-caption {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.62);
+  color: rgba(255, 255, 255, 0.74);
 }
 .detail-head {
   display: flex;
@@ -37,23 +44,24 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   background: rgba(255, 255, 255, 0.08);
   color: #fff;
   display: grid;
   place-items: center;
   flex-shrink: 0;
   transition: background 0.18s;
+  box-shadow: var(--glint);
 }
 .glass-round:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.2);
 }
 .glass-round.danger:hover:not(:disabled) {
-  background: rgba(214, 84, 62, 0.65);
+  background: var(--danger);
 }
 .glass-round.solid {
-  background: #111;
-  border-color: #111;
+  background: rgba(0, 0, 0, 0.6);
+  border-color: rgba(255, 255, 255, 0.13);
 }
 .glass-round.solid:hover {
   background: #000;
@@ -65,14 +73,14 @@
   height: 28px;
   padding: 0 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.2);
   font-size: 12px;
   color: #fff;
   align-self: flex-start;
 }
 .glass-chip .dot {
-  background: var(--lime);
+  background: var(--mint);
 }
 .detail-identity {
   display: flex;
@@ -94,8 +102,9 @@
   gap: 10px 12px;
   padding: 16px;
   border-radius: 20px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(125deg, rgba(149, 255, 189, 0.14), rgba(235, 255, 243, 0.045));
+  border: 1px solid rgba(182, 255, 212, 0.24);
+  box-shadow: var(--glint);
 }
 .code-copy {
   border: 0;
@@ -114,7 +123,8 @@
   line-height: 1.15;
 }
 .code-copy svg {
-  opacity: 0.6;
+  opacity: 0.82;
+  color: var(--mint);
 }
 .code-copy:hover:not(:disabled) svg {
   opacity: 1;
@@ -129,7 +139,7 @@
   stroke-width: 4;
 }
 .totp-ring .ring-value {
-  stroke: var(--lime);
+  stroke: var(--mint);
   stroke-linecap: round;
   transform: rotate(-90deg);
   transform-origin: center;
@@ -143,13 +153,16 @@
 }
 .detail-totp .code-progress {
   grid-column: 1 / -1;
-  height: 8px;
+  height: 6px;
   background: rgba(255, 255, 255, 0.14);
+}
+.detail-totp .code-progress span {
+  background: linear-gradient(90deg, #32ce79, var(--mint));
 }
 .detail-totp p {
   grid-column: 1 / -1;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.62);
+  color: rgba(255, 255, 255, 0.74);
 }
 .detail-totp.is-empty .code-copy strong {
   opacity: 0.45;
@@ -164,13 +177,13 @@
 .detail-field {
   padding: 10px 10px 10px 14px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.055));
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 .detail-field > span {
   display: block;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(255, 255, 255, 0.72);
   margin-bottom: 2px;
 }
 .detail-field > div {
@@ -204,9 +217,10 @@
   transition:
     background 0.18s,
     color 0.18s;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 .field-action:hover:not(:disabled) {
-  background: var(--lime);
+  background: var(--mint);
   color: var(--ink);
 }
 .notes-text {
@@ -245,7 +259,7 @@
 .notes-display:hover:not(:disabled) svg,
 .notes-display:focus-visible svg {
   opacity: 1;
-  color: var(--lime);
+  color: var(--mint);
 }
 .notes-editing textarea {
   margin-top: 6px;
@@ -257,8 +271,8 @@
 }
 .notes-editing textarea:focus {
   background: rgba(0, 0, 0, 0.3);
-  border-color: var(--lime);
-  box-shadow: 0 0 0 3px rgba(216, 243, 106, 0.25);
+  border-color: var(--mint);
+  box-shadow: 0 0 0 3px rgba(120, 246, 172, 0.25);
 }
 .notes-editing textarea::placeholder {
   color: rgba(255, 255, 255, 0.45);
@@ -275,7 +289,7 @@
   color: rgba(255, 255, 255, 0.5);
 }
 .field-action.confirm {
-  background: var(--lime);
+  background: var(--mint);
   color: var(--ink);
 }
 
@@ -283,7 +297,7 @@
 .detail-copy-section h4 {
   font-size: 12px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.62);
+  color: rgba(255, 255, 255, 0.74);
   margin-bottom: 8px;
 }
 .login-copy-actions {
@@ -310,9 +324,12 @@
   transition: background 0.18s;
 }
 .copy-shortcut:first-child {
-  background: #fff;
+  background: var(--mint);
   color: var(--ink);
   font-weight: 600;
+}
+.copy-shortcut:first-child:hover:not(:disabled) {
+  background: var(--accent-soft);
 }
 .copy-shortcut:not(:first-child):hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.14);
@@ -324,10 +341,11 @@
   width: 236px;
   padding: 8px;
   border-radius: 18px;
-  border: 1px solid var(--line);
-  background: #fff;
+  border: 1px solid var(--glass-border);
+  background: var(--popover);
   box-shadow: var(--shadow-float);
   color: var(--ink);
+  backdrop-filter: var(--frost);
 }
 .copy-options-label {
   display: block;
@@ -389,5 +407,5 @@
   margin-top: 6px;
 }
 .detail-placeholder .glass-chip svg {
-  color: var(--lime);
+  color: var(--mint);
 }

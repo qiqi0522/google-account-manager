@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import type { View } from "../types";
 
-/** 顶部胶囊导航：当前页为黑色胶囊，其余为白色描边胶囊。 */
+/** 顶部使用磨砂分段导航，黑色胶囊标识当前页。 */
 export function TopNav({
   view,
   total,

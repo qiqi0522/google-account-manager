@@ -24,7 +24,16 @@
     grid-column: 1 / -1;
   }
   .glow-card {
-    min-height: 210px;
+    min-height: 220px;
+    padding: 16px 20px;
+  }
+  .glow-card::before,
+  .glow-card::after {
+    mask-image: linear-gradient(90deg, transparent 37%, #000 68%, transparent);
+  }
+  .glow-card.favorites::before,
+  .glow-card.favorites::after {
+    transform: rotate(12deg);
   }
   .status-chip {
     display: none;
@@ -47,6 +56,28 @@
   }
   .code-copy strong {
     font-size: 30px;
+  }
+}
+
+/* 减少透明效果时保留清晰的背景和边界。 */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: #eff5f1;
+    --surface: #fff;
+    --field: #fff;
+    --popover: #fff;
+    --frost: none;
+  }
+  .app-backdrop {
+    display: none;
+  }
+  .modal::backdrop {
+    backdrop-filter: none;
+  }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  :root {
+    --popover: #fff;
   }
 }
 

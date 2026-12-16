@@ -56,7 +56,7 @@ export function Overview({
                 className={`status-segment ${status}`}
                 style={{ flexGrow: count || EMPTY_SEGMENT_WEIGHT }}
               >
-                <span className="status-track" />
+                <span className="status-track" data-empty={count === 0} />
                 <span className="status-label">
                   {STATUS_LABELS[status]} <b className="num">{count}</b>
                 </span>
@@ -70,7 +70,7 @@ export function Overview({
         </button>
       </div>
 
-      <article className="glow-card olive">
+      <article className="glow-card coverage">
         <div className="glow-head">
           <span className="ring-icon">
             <ShieldCheck size={18} />
@@ -100,7 +100,7 @@ export function Overview({
         </div>
       </article>
 
-      <article className="glow-card peach">
+      <article className="glow-card favorites">
         <div className="glow-head">
           <span className="ring-icon">
             <Star size={18} />

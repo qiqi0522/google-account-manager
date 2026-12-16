@@ -1,7 +1,7 @@
 {
   "name": "account-manager",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.2.2",
   "type": "module",
   "scripts": {
     "scan:secrets": "node scripts/check-secrets.mjs",
@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "tauri": "tauri",
+    "icon": "node scripts/generate-icon.mjs",
     "check": "biome check . && tsc --noEmit && node scripts/check-version.mjs",
     "format": "biome check --write .",
     "test": "vitest run",

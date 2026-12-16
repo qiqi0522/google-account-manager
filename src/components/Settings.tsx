@@ -42,12 +42,12 @@ export function Settings({
             只记录出错的类别、位置和系统原因，不包含账号、密码或验证码；遇到问题时可以把它发给维护者。
           </span>
         </div>
-        <span className="pill lime">
+        <span className="pill positive">
           <span className="dot" /> 本地存储
         </span>
       </section>
       <section className="settings-card panel">
-        <div className="settings-icon peach">
+        <div className="settings-icon backup">
           <History size={24} />
         </div>
         <div>

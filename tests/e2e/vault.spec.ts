@@ -198,9 +198,7 @@ test("clipboard preview, import, search, favorite, codes and edit without authen
   await expect(page.getByRole("button", { name: /锁定保险库/ })).toHaveCount(0);
 });
 
-test("dashboard and authenticator fit the desktop and use the warm reference palette", async ({
-  page,
-}) => {
+test("dashboard and authenticator fit the desktop with the glass theme", async ({ page }) => {
   await installBridge(page, true);
   await page.goto("/");
   await waitForWorkspace(page);
@@ -219,6 +217,32 @@ test("dashboard and authenticator fit the desktop and use the warm reference pal
   await page.getByRole("button", { name: "从剪贴板导入", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText("alice@example.com");
   await page.screenshot({ path: "docs/screenshots/import.png" });
+});
+
+test("窄窗口的概览卡与弹窗响应系统的减少透明效果设置", async ({ page }) => {
+  await page.setViewportSize({ width: 1080, height: 720 });
+  await installBridge(page);
+  await page.goto("/");
+  await waitForWorkspace(page);
+  await expect(page.locator('.status-track[data-empty="true"]')).toHaveCount(3);
+  const widthsFit = await page
+    .locator(".top-nav, .glow-head, .glow-number, .glow-foot")
+    .evaluateAll((elements) => elements.every((el) => el.scrollWidth <= el.clientWidth));
+  expect(widthsFit).toBe(true);
+
+  const session = await page.context().newCDPSession(page);
+  const frame = page.locator(".app-frame");
+  const modal = page.getByRole("dialog");
+  await page.getByRole("button", { name: "从剪贴板导入", exact: true }).click();
+  for (const value of ["no-preference", "reduce"]) {
+    await session.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-transparency", value }],
+    });
+    for (const layer of [frame, modal]) {
+      await expect(layer).toHaveCSS("backdrop-filter", value === "reduce" ? "none" : /blur\(/);
+      if (value === "reduce") await expect(layer).toHaveCSS("background-color", /^rgb\(/);
+    }
+  }
 });
 
 test("clipboard failures remain visible and do not import data", async ({ page }) => {

@@ -1,6 +1,5 @@
 /*
- * 视觉规范：浅色磨砂玻璃底 + 黑色胶囊导航 + 青柠绿点缀，
- * 选中/重点内容使用橄榄绿与蜜桃色渐变。
+ * 浅色磨砂底、墨黑玻璃和绿色强调色。品牌标志保留原色。
  * 字体只用系统自带字体：离线桌面程序的 CSP 不允许加载外部字体，
  * Segoe UI Variable 与微软雅黑 UI 同属 Windows 字体家族，中英混排更协调。
  */
@@ -11,43 +10,49 @@
   --font-display:
     "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
 
-  --ink: #17191c;
-  --ink-2: #4b5058;
-  --muted: #8b9099;
-  --faint: #b4b8bf;
-  --line: rgba(23, 25, 28, 0.07);
-  --line-strong: rgba(23, 25, 28, 0.12);
+  --ink: #101713;
+  --ink-2: #394740;
+  --muted: #55665d;
+  --faint: #66766e;
+  --line: rgba(19, 46, 34, 0.085);
+  --line-strong: rgba(19, 46, 34, 0.14);
 
-  --surface: #fff;
-  --surface-soft: #f5f6f8;
-  --glass: rgba(255, 255, 255, 0.58);
-  --glass-border: rgba(255, 255, 255, 0.85);
+  --canvas: #e4ede9;
+  --glass: rgba(249, 253, 251, 0.54);
+  --glass-border: rgba(255, 255, 255, 0.86);
+  --surface: linear-gradient(145deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.46));
+  --surface-soft: rgba(22, 57, 40, 0.055);
+  --field: rgba(255, 255, 255, 0.68);
+  --popover: rgba(249, 253, 251, 0.88);
+  --frost: blur(22px) saturate(1.35);
+  --graphite: linear-gradient(165deg, #2a322e 0%, #111614 60%, #090d0b);
+  --glint: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 
-  --lime: #d8f36a;
-  --lime-deep: #b7dc2d;
-  --lime-ink: #3f5110;
-  --olive: #66772a;
-  --peach: #e6a184;
-  --peach-ink: #8f4b33;
-  --amber: #e9b949;
-  --danger: #c4523f;
-
-  --grad-olive: linear-gradient(150deg, #48541f 0%, #6f8327 48%, #b6d14a 100%);
-  --grad-peach: linear-gradient(150deg, #a8604c 0%, #c98269 50%, #f0c2a6 100%);
+  --mint: #78f6ac;
+  --green: #109956;
+  --green-ink: #087343;
+  --focus: var(--green-ink);
+  --accent-soft: #d4f8e3;
+  --accent-ink: #09552f;
+  --focus-halo: rgba(18, 174, 95, 0.19);
+  --attention: #75837e;
+  --inactive: #28332e;
+  --danger: #b43413;
 
   --radius-xl: 28px;
   --radius-lg: 22px;
   --radius-md: 16px;
   --radius-sm: 12px;
 
-  --shadow-card: 0 1px 2px rgba(23, 25, 28, 0.04), 0 8px 24px rgba(40, 46, 60, 0.05);
-  --shadow-float: 0 18px 50px rgba(36, 42, 56, 0.14);
+  --shadow-card: 0 1px 3px rgba(12, 39, 26, 0.055), 0 8px 22px -6px rgba(18, 53, 36, 0.09);
+  --shadow-float: 0 14px 44px rgba(11, 38, 24, 0.16), 0 2px 8px rgba(11, 38, 24, 0.06);
+  --shadow-dark: var(--glint), 0 4px 10px rgba(11, 29, 19, 0.15);
 
   font-family: var(--font-text);
   font-size: 14px;
   line-height: 1.5;
   color: var(--ink);
-  background: #eceef4;
+  background: var(--canvas);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -81,8 +86,15 @@ button:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline: 2px solid #8aa827;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+.detail-panel,
+.glow-card,
+.account-card.is-selected {
+  --focus: var(--mint);
+  --attention: #e0ebe4;
+  --inactive: #090d0b;
 }
 h1,
 h2,
@@ -95,14 +107,15 @@ a {
   color: inherit;
 }
 ::selection {
-  background: #e6f7a6;
+  background: var(--accent-soft);
+  color: var(--ink);
 }
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(23, 25, 28, 0.14);
+  background: rgba(12, 30, 24, 0.14);
   border: 2px solid transparent;
   background-clip: padding-box;
   border-radius: 8px;
@@ -126,7 +139,7 @@ a {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--lime-deep);
+  background: var(--green);
   flex-shrink: 0;
 }
 .tiny-dot {
@@ -150,9 +163,9 @@ a {
   color: var(--ink-2);
   white-space: nowrap;
 }
-.pill.lime {
-  background: #eef9c8;
-  color: var(--lime-ink);
+.pill.positive {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
 }
 
 /* 按钮：主按钮为黑色胶囊，次按钮为白色描边胶囊 */
@@ -174,21 +187,21 @@ a {
     box-shadow 0.18s;
 }
 .button.dark {
-  background: var(--ink);
+  background: var(--graphite);
   color: #fff;
-  box-shadow: 0 6px 16px rgba(23, 25, 28, 0.16);
+  box-shadow: var(--shadow-dark);
 }
 .button.dark:hover:not(:disabled) {
-  background: #2f3338;
+  background: #2a3630;
 }
 .button.subtle {
-  background: rgba(255, 255, 255, 0.82);
+  background: var(--field);
   color: var(--ink);
   border-color: var(--line-strong);
 }
 .button.subtle:hover:not(:disabled) {
   background: #fff;
-  border-color: rgba(23, 25, 28, 0.22);
+  border-color: rgba(12, 30, 24, 0.22);
 }
 .button.compact {
   height: 36px;
@@ -203,7 +216,7 @@ a {
   color: #fff;
 }
 .danger-button:hover:not(:disabled) {
-  background: #ad4231;
+  background: #952709;
 }
 .text-button {
   border: 0;
@@ -229,7 +242,7 @@ a {
     color 0.18s;
 }
 .icon-button:hover:not(:disabled) {
-  background: rgba(23, 25, 28, 0.06);
+  background: rgba(12, 30, 24, 0.06);
   color: var(--ink);
 }
 .icon-button.danger,
@@ -237,8 +250,8 @@ a {
   color: var(--danger);
 }
 .icon-button.danger:hover:not(:disabled) {
-  background: #fdebe7;
-  color: #a63c2b;
+  background: var(--surface-soft);
+  color: var(--danger);
 }
 .round-button {
   width: 40px;
@@ -256,15 +269,16 @@ a {
 }
 .round-button:hover:not(:disabled) {
   background: #fff;
-  border-color: rgba(23, 25, 28, 0.22);
+  border-color: rgba(12, 30, 24, 0.22);
 }
 .round-button.dark {
-  background: var(--ink);
+  background: var(--graphite);
   border-color: var(--ink);
   color: #fff;
+  box-shadow: var(--glint);
 }
 .round-button.dark:hover:not(:disabled) {
-  background: #2f3338;
+  background: #2a3630;
 }
 
 /* 品牌图标保留原色，统一放在白色底面上。 */
@@ -325,13 +339,14 @@ a {
 }
 .error-box {
   border-radius: var(--radius-sm);
-  background: #fdeee9;
-  color: #9b3b2a;
-  border: 1px solid #f6d3c8;
+  background: var(--surface-soft);
+  color: var(--danger);
+  border: 1px solid var(--line-strong);
   padding: 12px 14px;
   font-size: 13px;
   line-height: 1.6;
   overflow-wrap: anywhere;
+  border-left: 3px solid var(--danger);
 }
 
 /* 主题下拉框（替代原生 select，原生弹出列表无法改样式） */
@@ -343,7 +358,7 @@ a {
   padding: 0 12px 0 16px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--field);
   color: var(--ink);
   font-size: 14px;
   text-align: left;
@@ -355,7 +370,7 @@ a {
 }
 .select-trigger:hover:not(:disabled) {
   background: #fff;
-  border-color: rgba(23, 25, 28, 0.22);
+  border-color: rgba(12, 30, 24, 0.22);
 }
 .select-trigger > svg:first-child:not(.select-chevron) {
   color: var(--muted);
@@ -383,13 +398,13 @@ a {
   height: 44px;
   border-radius: 14px;
   padding: 0 12px 0 14px;
-  background: #f8f9fb;
+  background: var(--field);
 }
 .select-trigger.field.is-open,
 .select-trigger.field:focus-visible {
   background: #fff;
-  border-color: var(--lime-deep);
-  box-shadow: 0 0 0 4px rgba(216, 243, 106, 0.35);
+  border-color: var(--green);
+  box-shadow: 0 0 0 4px var(--focus-halo);
   outline: none;
 }
 .select-list {
@@ -398,11 +413,12 @@ a {
   margin: 0;
   padding: 6px;
   overflow-y: auto;
-  border: 1px solid var(--line);
+  border: 1px solid var(--glass-border);
   border-radius: 16px;
-  background: #fff;
+  background: var(--popover);
   box-shadow: var(--shadow-float);
   color: var(--ink);
+  backdrop-filter: var(--frost);
 }
 .select-option {
   display: flex;
@@ -420,8 +436,9 @@ a {
 }
 .select-option.is-selected {
   font-weight: 600;
+  color: var(--green-ink);
 }
 .select-option svg {
-  color: var(--olive);
+  color: var(--green-ink);
   flex-shrink: 0;
 }

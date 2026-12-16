@@ -61,7 +61,7 @@
   height: 22px;
   padding: 0 6px;
   border-radius: 999px;
-  background: rgba(23, 25, 28, 0.07);
+  background: rgba(12, 30, 24, 0.07);
   font-size: 11px;
   font-weight: 600;
   color: var(--ink-2);
@@ -81,7 +81,7 @@
   bottom: -1px;
   height: 2px;
   border-radius: 2px;
-  background: var(--ink);
+  background: var(--green-ink);
 }
 .status-tab.active small {
   background: var(--ink);
@@ -105,7 +105,7 @@
   padding: 0 6px 0 14px;
   border-radius: 999px;
   border: 1px solid var(--line-strong);
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--field);
   color: var(--muted);
   transition:
     border-color 0.18s,
@@ -113,7 +113,8 @@
 }
 .search-input:focus-within {
   background: #fff;
-  border-color: rgba(23, 25, 28, 0.3);
+  border-color: var(--green);
+  box-shadow: 0 0 0 4px var(--focus-halo);
 }
 .search-input input {
   border: 0;
@@ -147,7 +148,7 @@
   padding: 3px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.7);
+  background: var(--glass);
 }
 .layout-toggle button {
   height: 32px;
@@ -162,8 +163,9 @@
   color: var(--ink-2);
 }
 .layout-toggle button[aria-pressed="true"] {
-  background: var(--ink);
+  background: var(--graphite);
   color: #fff;
+  box-shadow: var(--shadow-dark);
 }
 
 /* 列表视图 */
@@ -172,6 +174,7 @@
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-card);
+  border: 1px solid var(--glass-border);
 }
 table {
   width: 100%;
@@ -196,16 +199,16 @@ tbody tr:last-child td {
   border-bottom: 0;
 }
 tbody tr:hover td {
-  background: #fafbfc;
+  background: var(--surface-soft);
 }
 tbody tr.selected td {
-  background: #f4fadf;
+  background: var(--accent-soft);
 }
 .favorite-column {
   width: 52px;
 }
 .favorite-button.is-favorite {
-  color: #8aa827;
+  color: var(--green-ink);
 }
 .account-select {
   border: 0;
@@ -242,16 +245,17 @@ tbody tr.selected td {
   padding: 52px 20px;
   border-radius: var(--radius-lg);
   border: 1.5px dashed var(--line-strong);
-  background: rgba(255, 255, 255, 0.55);
+  background: var(--glass);
 }
 .empty-icon {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: var(--ink);
-  color: var(--lime);
+  background: var(--graphite);
+  color: var(--mint);
   display: grid;
   place-items: center;
+  box-shadow: var(--shadow-dark);
 }
 .empty-state h3 {
   font-size: 18px;

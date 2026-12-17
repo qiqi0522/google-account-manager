@@ -135,6 +135,26 @@ test("从网站分类添加时预选平台，允许用户名和跨平台相同�
   await expect(page.getByTestId("account-grid").locator("article")).toHaveCount(4);
 });
 
+test("从 Muse AI 添加同邮箱账号后，可通过网站别名精确找到这条记录", async ({ page }) => {
+  await setupPlatforms(page);
+  const rail = page.getByRole("navigation", { name: "账号分类" });
+  await rail.getByRole("button", { name: "Muse AI，0 个账号", exact: true }).click();
+  await page.getByRole("button", { name: "添加账号", exact: true }).click();
+  await expect(page.getByRole("combobox", { name: "账号平台" })).toHaveText("Muse AI");
+  await page.getByLabel("登录账号", { exact: true }).fill("shared@gmail.com");
+  await page.getByLabel("登录密码", { exact: true }).fill("fictional-password");
+  await page.getByRole("button", { name: "保存账号", exact: true }).click();
+
+  await expect(rail.getByRole("button", { name: "Muse AI，1 个账号", exact: true })).toBeVisible();
+  await rail.getByRole("button", { name: "全部，3 个账号", exact: true }).click();
+  const cards = page.getByTestId("account-grid").locator("article");
+  await expect(cards).toHaveCount(3);
+  await page.getByLabel("搜索账号", { exact: true }).fill("muse.ai");
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText("Muse AI");
+  await expect(cards.locator('img[data-platform="muse"]')).toBeVisible();
+});
+
 test("导入预览保留不同网站使用的同一登录邮箱及品牌图标", async ({ page }) => {
   await setupPlatforms(page);
   await page.getByRole("button", { name: "导入文件", exact: true }).click();
@@ -149,7 +169,7 @@ test("侧边栏按可见图案统一尺寸和中心，数量角标保持可用",
   await setupPlatforms(page);
   const rail = page.getByRole("navigation", { name: "账号分类" });
   const measurements = await rail.evaluate(async (navigation) => {
-    const ids = ["apple", "chatgpt", "paypal", "zoho", "sohu", "baidu"];
+    const ids = ["apple", "chatgpt", "muse", "paypal", "zoho", "sohu", "baidu"];
     return Promise.all(
       ids.map(async (id) => {
         const image = navigation.querySelector<HTMLImageElement>(`img[data-platform="${id}"]`);

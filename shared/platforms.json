@@ -236,6 +236,17 @@
       "kind": "website"
     },
     {
+      "id": "muse",
+      "name": "Muse AI",
+      "color": "#108552",
+      "aliases": [
+        "muse.ai",
+        "museai"
+      ],
+      "domains": [],
+      "kind": "website"
+    },
+    {
       "id": "telegram",
       "name": "Telegram",
       "color": "#26a5e4",
@@ -640,6 +651,10 @@
     },
     {
       "email": "alice@openai.com",
+      "platform": "other"
+    },
+    {
+      "email": "alice@muse.ai",
       "platform": "other"
     }
   ]

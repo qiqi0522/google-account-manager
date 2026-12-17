@@ -51,6 +51,24 @@ describe("常用平台目录", () => {
     expect(detectPlatform("member@github.com")).toBe("other");
   });
 
+  it("Muse AI 按网站独立计数，与同邮箱的其他账号互不影响", () => {
+    const accounts = [account("a", "google"), account("b", "muse")];
+    const muse = platformCatalogue(accounts).find((platform) => platform.id === "muse");
+
+    expect(muse).toMatchObject({ name: "Muse AI", kind: "website", count: 1 });
+    expect(filterAccounts(accounts, "accounts", { platform: "muse" })).toEqual([accounts[1]]);
+    expect(detectPlatform("member@muse.ai")).toBe("other");
+    expect(platformIdentity("muse", accounts[1].email)).not.toBe(
+      platformIdentity("google", accounts[0].email),
+    );
+  });
+
+  it.each(["Muse", "Muse AI", "muse.ai", "MUSEAI"])("可以用 %s 查找 Muse AI", (query) => {
+    const muse = account("a", "muse");
+    const accounts = [muse, account("b", "chatgpt")];
+    expect(filterAccounts(accounts, "accounts", { query })).toEqual([muse]);
+  });
+
   it("同一邮箱用于不同网站时身份不同，邮箱平台保留旧身份", () => {
     const login = "demo@example.com";
     expect(platformIdentity("github", login)).not.toBe(platformIdentity("chatgpt", login));

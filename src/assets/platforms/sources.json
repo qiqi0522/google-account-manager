@@ -264,6 +264,14 @@
     "file": "chatgpt.ico"
   },
   {
+    "id": "muse",
+    "source": "local:muse.svg",
+    "resolved": "src/assets/platforms/muse.svg",
+    "bytes": 243,
+    "sha256": "204f71055f1d91add2c0a5ee85080a774c20f103a076845eacb8ac3e538157a6",
+    "file": "muse.svg"
+  },
+  {
     "id": "github",
     "source": "https://github.githubassets.com/favicons/favicon.png",
     "resolved": "https://github.githubassets.com/favicons/favicon.png",

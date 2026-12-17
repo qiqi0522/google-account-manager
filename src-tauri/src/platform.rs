@@ -147,6 +147,10 @@ mod tests {
         assert_eq!(resolve("Google"), Some("google"));
         assert_eq!(resolve(" gmail "), Some("google"));
         assert_eq!(resolve("OUTLOOK"), Some("microsoft"));
+        for name in ["Muse", "muse.ai", "Muse AI"] {
+            assert_eq!(resolve(name), Some("muse"));
+        }
+        assert!(is_website("muse"));
         assert_eq!(resolve("网易邮箱"), Some("netease"));
         assert_eq!(resolve("其他"), Some(OTHER));
         assert_eq!(resolve("myspace"), None);

@@ -24,6 +24,12 @@ export const OTHER_PLATFORM = "other";
 
 const RULES: PlatformRule[] = rules.platforms;
 const MAIL_RULES = RULES.filter((platform) => platform.kind !== "website");
+const PLATFORM_SEARCH_TERMS = new Map(
+  RULES.map(({ id, name, aliases = [] }) => [
+    id,
+    [id, name, ...aliases].map((term) => term.toLowerCase()),
+  ]),
+);
 export const PLATFORMS: PlatformInfo[] = RULES.map(({ id, name, color, kind }) => ({
   id,
   name,
@@ -40,6 +46,13 @@ const FALLBACK = PLATFORMS.find((p) => p.id === OTHER_PLATFORM) ?? {
 /** 平台 ID → 展示信息；未知 ID（例如更新版本写入的数据）按“其他”展示。 */
 export function platformOf(id: string): PlatformInfo {
   return PLATFORMS.find((p) => p.id === id) ?? FALLBACK;
+}
+
+/** 搜索与表格导入共用平台名称和别名，包括 muse.ai 这类域名别名。 */
+export function platformMatches(id: string, keyword: string): boolean {
+  const terms = PLATFORM_SEARCH_TERMS.get(id) ?? PLATFORM_SEARCH_TERMS.get(OTHER_PLATFORM);
+  const search = keyword.trim().toLowerCase();
+  return terms?.some((term) => term.includes(search)) ?? false;
 }
 
 /** 网站账号允许邮箱、手机号或用户名，平台由用户明确选择。 */

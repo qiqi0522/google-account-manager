@@ -1,4 +1,10 @@
-import { PLATFORMS, type PlatformInfo, platformOf, platformRank } from "./platforms";
+import {
+  PLATFORMS,
+  type PlatformInfo,
+  platformMatches,
+  platformOf,
+  platformRank,
+} from "./platforms";
 import type { AccountStatus, AccountSummary, View } from "./types";
 
 export interface AccountFilter {
@@ -18,13 +24,12 @@ export function filterAccounts(accounts: AccountSummary[], view: View, filter: A
     if (group && account.group !== group) return false;
     if (status && account.status !== status) return false;
     if (platform && platformOf(account.provider).id !== platform) return false;
-    return [
-      account.email,
-      account.recoveryEmail,
-      account.group,
-      account.notes,
-      platformOf(account.provider).name,
-    ].some((field) => field.toLowerCase().includes(keyword));
+    if (!keyword) return true;
+    return (
+      [account.email, account.recoveryEmail, account.notes, account.group].some((field) =>
+        field.toLowerCase().includes(keyword),
+      ) || platformMatches(account.provider, keyword)
+    );
   });
 }
 

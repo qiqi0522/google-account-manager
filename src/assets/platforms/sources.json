@@ -265,11 +265,13 @@
   },
   {
     "id": "muse",
-    "source": "local:muse.svg",
-    "resolved": "src/assets/platforms/muse.svg",
-    "bytes": 243,
-    "sha256": "204f71055f1d91add2c0a5ee85080a774c20f103a076845eacb8ac3e538157a6",
-    "file": "muse.svg"
+    "source": "https://muse.ai/images/favicon/app-squiggle.svg",
+    "resolved": "https://muse.ai/images/favicon/app-squiggle.svg",
+    "bytes": 2698,
+    "sha256": "989fca8f938101aede1ce7d5ead2ca7240455e1d83cf87bf50b69dc8fbc3d909",
+    "file": "muse.svg",
+    "sourceSha256": "6373d89d274258a38432f3c3729cd716498b8ded849b174a7998683dcf4aaba5",
+    "changes": "仅增加无障碍标题，品牌图形保持原样"
   },
   {
     "id": "github",

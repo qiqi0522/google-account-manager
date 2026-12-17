@@ -1,4 +1,7 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import sources from "../src/assets/platforms/sources.json";
 import { filterAccounts, platformCatalogue } from "../src/helpers";
 import { platformLogo } from "../src/platform-icons";
 import { detectPlatform, isWebsitePlatform, PLATFORMS, platformIdentity } from "../src/platforms";
@@ -49,6 +52,16 @@ describe("常用平台目录", () => {
     expect(isWebsitePlatform("qq")).toBe(false);
     expect(detectPlatform("member@gmail.com")).toBe("google");
     expect(detectPlatform("member@github.com")).toBe("other");
+  });
+
+  it("Muse AI 使用 muse.ai 官网指定的本地 SVG，校验文件与来源记录一致", () => {
+    const entry = sources.find((source) => source.id === "muse");
+    expect(entry?.source).toBe("https://muse.ai/images/favicon/app-squiggle.svg");
+    const icon = readFileSync(new URL("../src/assets/platforms/muse.svg", import.meta.url));
+    expect(createHash("sha256").update(icon).digest("hex")).toEqual(entry?.sha256);
+    expect(icon.length).toEqual(entry?.bytes);
+    const original = icon.toString("utf8").replace("  <title>Muse AI 品牌图标</title>\n", "");
+    expect(createHash("sha256").update(original).digest("hex")).toEqual(entry?.sourceSha256);
   });
 
   it("Muse AI 按网站独立计数，与同邮箱的其他账号互不影响", () => {

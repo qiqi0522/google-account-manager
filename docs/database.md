@@ -1,6 +1,6 @@
 # 数据库设计
 
-版本 0.2.0 · schema `user_version = 2` · 维护者：项目所有者
+版本 0.3.0 · 2026-12-17 · schema `user_version = 2` · 由项目所有者维护
 
 本项目使用 rusqlite 捆绑的 SQLite，不需要数据库服务。没有采用 MySQL：数据只在单台电脑上由单个进程访问，嵌入式数据库免安装，且整库可以用 SQLite 在线备份 API 做一致快照。
 
@@ -39,7 +39,7 @@
 
 - 账号密钥：64 字节随机数，前 32 字节用于 AES-256-GCM 加密，后 32 字节用于 HMAC 邮箱索引；内存中用 `Zeroizing` 包裹，释放时清零。
 - `payload` = 12 字节随机 nonce ‖ AES-256-GCM 密文（含 16 字节标签）。附加认证数据（AAD）是记录的 `id`，把一条记录的密文挪到另一条记录会解密失败。
-- 明文 JSON 字段：`provider`（平台 ID，取值见 `shared/platforms.json`，如 `google`、`microsoft`、`other`）、`email`、`password`、`recoveryEmail`、`totpSecret`、`group`、`status`、`notes`、`favorite`（对应 Rust `model::AccountInput`）。
+- 解密后的 JSON 对应 Rust `model::AccountInput`，包含 `provider`、`email`、`password`、`recoveryEmail`、`totpSecret`、`group`、可选的 `extraGroups`、`status`、`notes` 和 `favorite`。平台 ID 见 `shared/platforms.json`。
 - 可见的只有：UUID、邮箱 HMAC、时间戳、表结构。这不是 SQLCipher 整库加密。
 
 ## 迁移
@@ -50,6 +50,14 @@
 | `src-tauri/migrations/002_local_protection.sql` | 2 | `vault_meta` 增加 `protected_key`，改为 DPAPI 保护密钥、无主密码 |
 
 规则：迁移在一个事务内按 `user_version` 依次执行；已发布的迁移文件不修改，只新增；不提供自动降级 SQL，回滚程序版本的步骤见 [deploy.md](deploy.md)。
+
+### 0.3.0 加密记录的兼容性
+
+Muse AI 沿用网站账号的身份规则，平台 ID 为 `muse`。分组不参与身份索引，同一账号加入多个分组仍只占一行。表结构、索引和事务边界保持不变，升级无需执行新 SQL 或重写已有账号。
+
+`group` 保留第一个完整名称，未分组时为空字符串。`extraGroups` 按加入顺序保存其余名称，数组为空时省略。旧记录缺少该字段时按空数组读取，分组名中的标点原样保留。所有分组名和其他账号字段一起加密。
+
+**回退前先保留新版数据。** 0.2.3 及更早版本无法读取含 `extraGroups` 的账号，也不支持 Muse AI。回退应使用升级前的数据库快照，快照不包含升级后的修改。操作步骤见[备份与回滚](deploy.md)。
 
 ## 限制与约束
 

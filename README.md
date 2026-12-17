@@ -8,24 +8,24 @@
 
 <p align="center">
   <a href="#下载与安装">下载 v0.2.1 预发布版</a> ·
-  <a href="#从源码构建">构建 v0.2.3</a><br>
+  <a href="#从源码构建">构建 v0.3.0</a><br>
   <a href="#快速上手">快速上手</a> ·
   <a href="#界面展示">界面展示</a> ·
   <a href="#数据与备份">备份与迁移</a> ·
   <a href="docs/changelog.md">更新记录</a>
 </p>
 
-![账号管家 v0.2.3 工作台，右侧详情底部可一键复制完整账号](docs/screenshots/dashboard.png)
+![账号管家 v0.3.0 工作台，右侧详情底部可一键复制完整账号](docs/screenshots/dashboard.png)
 
-账号管家支持 18 个邮箱服务商和 28 个网站及应用。打开后直接进入工作台，左侧按平台筛选，右侧查看登录资料、复制密码或获取验证码。账号数据加密保存在本机，无需单独安装数据库服务。
+账号管家支持 18 个邮箱服务商和 29 个网站及应用。打开后直接进入工作台，左侧按平台筛选，右侧查看登录资料、复制密码或获取验证码。账号数据加密保存在本机，无需单独安装数据库服务。
 
-**v0.2.3** 在右侧详情底部提供 **复制完整账号** 按钮，一次点击即可复制四段资料。各字段旁的复制图标仍可单独使用。
+**v0.3.0** 新增 **Muse AI（muse.ai）**。一个账号可以同时加入多个分组，例如把同一个 Muse AI 账号放进“内容创作”和“设计团队”。选任一分组都能找到它，账号总数只计一次。
 
-> 上图为 v0.2.3 的黑绿磨砂界面。所有截图均使用虚构账号和测试验证码。
+> 上图为 v0.3.0 的黑绿磨砂界面。所有截图均使用虚构账号和测试验证码。
 
 ## 下载与安装
 
-GitHub 当前提供 **v0.2.1 预发布版** 的 Windows x64 程序。要使用新版桌面指纹图标和一键复制按钮，可[从源码构建 v0.2.3](#从源码构建)。
+GitHub 当前提供 **v0.2.1 预发布版** 的 Windows x64 程序。要使用 Muse AI 和多分组筛选，可[从源码构建 v0.3.0](#从源码构建)。
 
 | 文件 | 适用场景 |
 | --- | --- |
@@ -40,7 +40,17 @@ GitHub 当前提供 **v0.2.1 预发布版** 的 Windows x64 程序。要使用�
 ### 添加账号
 
 - **邮箱账号** — 点击 **添加账号**，填入邮箱和密码。软件按域名识别服务商，也可以手动选择。备用邮箱、2FA 密钥、分组和备注可选。
-- **网站账号** — 先在左侧选择 GitHub、微信等平台，再点 **添加账号**。登录名可用邮箱、手机号或用户名。同一个邮箱可以分别用于不同网站。
+- **网站账号** — 先在左侧选择 Muse AI、GitHub、微信等平台，再点 **添加账号**。登录名可用邮箱、手机号或用户名。同一个邮箱可以分别用于不同网站。
+
+### 管理 Muse AI 和多个分组
+
+1. 在左侧选择 **Muse AI**，点 **添加账号**。也可以在编辑窗口顶部手动选平台。
+2. 点已有分组标签，或输入新名称按回车。可以一次输入多个名称，用逗号或顿号隔开。再次点绿色标签即可移出该组。
+3. 保存后在 **全部分组** 下拉框选一个分组。搜索、平台和状态条件可同时生效。选 **未分组** 可以找出还没归类的账号。
+
+每个账号最多加入 32 个分组，每个名称最多 40 个字。卡片显示前两个分组和其余数量，右侧详情展示全部分组。所有分组共用同一条账号记录。
+
+![编辑 Muse AI 账号，同时选择内容创作和设计团队两个分组](docs/screenshots/groups.png)
 
 ### 从剪贴板批量导入
 
@@ -63,10 +73,12 @@ bob@example.com----Demo-Only!--------
 
 四段文本没有平台字段。批量导入网站账号时，在表格中增加“平台”列，把登录名填在“邮箱”列。下面的示例会把同一邮箱保存为两个独立的网站账号。
 
-| 邮箱 | 密码 | 平台 | 分组 |
-| --- | --- | --- | --- |
-| studio@example.com | Demo-Only-A! | GitHub | 开发 |
-| studio@example.com | Demo-Only-B! | ChatGPT | 工作 |
+| 邮箱 | 密码 | 平台 | 分组 | 其他分组 |
+| --- | --- | --- | --- | --- |
+| studio@example.com | Demo-Only-A! | GitHub | 开发 | |
+| studio@example.com | Demo-Only-B! | muse.ai | 内容创作 | `["设计团队","工作"]` |
+
+“分组”列保留原名称。可选的“其他分组”列填写 JSON 字符串数组。导入预览中留空“新账号分组”会沿用文件里的全部分组，手动选择时只覆盖新增账号的分组。跨设备迁移也可使用保留分组的加密迁移包。
 
 单个数据库最多保存 5,000 个账号。完整表头、文件限制与重复处理规则见[用户手册](docs/user-manual.md)。
 
@@ -78,7 +90,7 @@ bob@example.com----Demo-Only!--------
 | --- | --- |
 | 登录账号、密码或备用邮箱 | 点击对应字段旁的复制图标。复制密码前无需显示密码 |
 | 当前六位验证码 | 点击详情里的动态验证码，或进入 **2FA 验证器** 点击对应数字 |
-| 完整四段账号 | v0.2.3 点击底部 **复制完整账号**，v0.2.1 点击 **更多 → 复制完整账号** |
+| 完整四段账号 | v0.3.0 点击底部 **复制完整账号**，v0.2.1 点击 **更多 → 复制完整账号** |
 
 **完整账号包含密码和已设置的 2FA 密钥。** 登录页面只要求六位验证码时，请单独复制验证码。四段内容不含平台、分组和备注。从软件内复制完整账号不会立即触发导入预览。软件不会代你登录、注册或修改平台的两步验证设置。
 
@@ -124,11 +136,18 @@ bob@example.com----Demo-Only!--------
   logs\diagnostics.log    本地诊断日志
 ```
 
-诊断日志只记录错误类别、位置和系统原因，超过 1 MiB 自动轮转。0.1.1 至 0.1.3 的 Windows 本地模式数据库及备份可继续使用。0.1.0 的早期主密码格式无法直接打开。详见[数据库设计](docs/database.md)和[部署说明](docs/deploy.md)。
+诊断日志只记录错误类别、位置和系统原因，超过 1 MiB 自动轮转。升级时原有单分组会完整保留。请先备份数据库，回退到 v0.2.3 或更早版本时需使用升级前的备份。0.1.0 的早期主密码格式无法直接打开。详见[数据库设计](docs/database.md)和[部署说明](docs/deploy.md)。
 
 </details>
 
 ## 界面展示
+
+<details>
+<summary><strong>按分组筛选</strong> · 查看来自不同平台的同组账号</summary>
+
+![筛选设计团队后同时显示 Google 和 Muse AI 账号](docs/screenshots/filtered.png)
+
+</details>
 
 <details open>
 <summary><strong>2FA 验证器</strong> · 集中查看验证码与倒计时</summary>
@@ -154,9 +173,9 @@ bob@example.com----Demo-Only!--------
 </details>
 
 <details>
-<summary><strong>平台目录</strong> · 18 个邮箱服务商和 28 个网站及应用</summary>
+<summary><strong>平台目录</strong> · 18 个邮箱服务商和 29 个网站及应用</summary>
 
-内置 Google、Microsoft、QQ 邮箱、网易邮箱、微信、抖音、GitHub、ChatGPT 等 46 个品牌图标，离线可用。无法按域名识别的邮箱归入“其他”。完整目录和资源来源见[平台图标说明](docs/平台图标说明.md)。
+内置 Google、Microsoft、QQ 邮箱、网易邮箱、微信、抖音、GitHub、ChatGPT、Muse AI 等 47 个平台图标，离线可用。无法按域名识别的邮箱归入“其他”。完整目录和资源来源见[平台图标说明](docs/平台图标说明.md)。
 
 ![内置平台图标目录](docs/screenshots/platform-icons.png)
 
@@ -164,7 +183,7 @@ bob@example.com----Demo-Only!--------
 
 ## 从源码构建
 
-在 Windows x64 上构建 **v0.2.3** 需要 Node.js 24、rustup、Visual Studio 2022 C++ 生成工具和 WebView2 Runtime。项目通过 `rust-toolchain.toml` 固定 Rust 1.100.1，CI 使用 Node.js 24.24.0。详见[环境说明](docs/environment.md)。
+在 Windows x64 上构建 **v0.3.0** 需要 Node.js 24、rustup、Visual Studio 2022 C++ 生成工具和 WebView2 Runtime。项目通过 `rust-toolchain.toml` 固定 Rust 1.100.1，CI 使用 Node.js 24.24.0。详见[环境说明](docs/environment.md)。
 
 下载并解压[当前分支源码](https://github.com/qiqi0522/google-account-manager/archive/refs/heads/feature/gav-001-desktop.zip)，在含有 `build.cmd` 的目录打开 PowerShell，运行以下命令完成依赖安装、检查、测试和打包。
 
@@ -172,7 +191,7 @@ bob@example.com----Demo-Only!--------
 .\build.cmd
 ```
 
-构建成功后，直接运行 `release\AccountManager.exe`，或用 `release\AccountManager_0.2.3_x64-setup.exe` 安装。构建目录和本地制品不提交到 Git。
+构建成功后，直接运行 `release\AccountManager.exe`，或用 `release\AccountManager_0.3.0_x64-setup.exe` 安装。构建目录和本地制品不提交到 Git。
 
 ## 本地开发
 
@@ -247,4 +266,4 @@ release/                 本机构建制品
 
 后续计划包括独立的 2FA 条目、`otpauth://` 与二维码导入，以及更多分类方式。
 
-文档维护：maorongkang@gmail.com。适用于 0.2.3，更新于 2026-12-17。
+文档维护：maorongkang@gmail.com。适用于 0.3.0，更新于 2026-12-17。

@@ -1,6 +1,6 @@
 [package]
 name = "account-manager"
-version = "0.2.3"
+version = "0.3.0"
 description = "Local encrypted multi-platform account manager"
 edition = "2024"
 

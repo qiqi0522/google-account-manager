@@ -23,4 +23,5 @@ release/
 *.pfx
 *.p12
 *.backup
+*.gamx
 docs/screenshots/unlock.png

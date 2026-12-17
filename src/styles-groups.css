@@ -1,0 +1,99 @@
+/* 编辑和导入共用分组选择器，已选项放在前面。 */
+.group-picker {
+  margin-bottom: 16px;
+  row-gap: 10px;
+}
+.group-picker .form-field,
+.group-heading label {
+  margin: 0;
+}
+.group-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.group-heading span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.group-picker .input-action button:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.group-error {
+  grid-column: 1 / -1;
+  color: var(--danger);
+  font-size: 13px;
+}
+.group-options,
+.detail-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.group-options {
+  grid-column: 1 / -1;
+  max-height: 106px;
+  overflow-y: auto;
+  padding: 4px;
+  margin: -4px;
+}
+.group-options button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--glass);
+  border: 1px solid var(--line-strong);
+  color: var(--muted);
+  font-size: 12px;
+}
+.group-options button[aria-pressed="true"] {
+  color: var(--accent-ink);
+  border-color: rgba(16, 153, 86, 0.23);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+.group-options button:hover:not(:disabled) {
+  border-color: var(--green);
+  color: var(--green-ink);
+}
+.group-options svg {
+  flex: none;
+}
+.group-options button span,
+.group-summary > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.group-summary {
+  display: flex;
+  gap: 5px;
+  align-items: baseline;
+  min-width: 0;
+}
+.group-tag {
+  max-width: 156px;
+}
+.detail-groups .membership {
+  max-width: 100%;
+  height: auto;
+  min-height: 28px;
+  padding: 4px 10px;
+  overflow-wrap: anywhere;
+  background: rgba(120, 246, 172, 0.09);
+  border-color: rgba(120, 246, 172, 0.18);
+  color: #acf9cc;
+}
+.filter-controls .select-trigger {
+  max-width: 210px;
+}
+.select-option > span {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

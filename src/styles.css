@@ -1,0 +1,92 @@
+@import "./styles-base.css";
+@import "./styles-shell.css";
+@import "./styles-accounts.css";
+@import "./styles-copy.css";
+@import "./styles-cards.css";
+@import "./styles-dialogs.css";
+@import "./styles-groups.css";
+
+/* 大屏：详情面板加宽 */
+@media (min-width: 1600px) {
+  .frame-body {
+    --detail-width: 380px;
+  }
+  .workspace {
+    padding-right: 28px;
+  }
+}
+
+/* 窗口较窄时：问候区独占一行，两张渐变卡片并排 */
+@media (max-width: 1320px) {
+  .overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hero {
+    grid-column: 1 / -1;
+  }
+  .glow-card {
+    min-height: 220px;
+    padding: 16px 20px;
+  }
+  .glow-card::before,
+  .glow-card::after {
+    mask-image: linear-gradient(90deg, transparent 37%, #000 68%, transparent);
+  }
+  .glow-card.favorites::before,
+  .glow-card.favorites::after {
+    transform: rotate(12deg);
+  }
+  .status-chip {
+    display: none;
+  }
+}
+
+/* 接近最小窗口宽度（1080px）时收窄详情面板和导航 */
+@media (max-width: 1180px) {
+  .frame-body {
+    --detail-width: 300px;
+  }
+  .brand b {
+    display: none;
+  }
+  .nav-pill {
+    padding: 0 12px;
+  }
+  .search-input input {
+    width: 140px;
+  }
+  .code-copy strong {
+    font-size: 30px;
+  }
+}
+
+/* 减少透明效果时保留清晰的背景和边界。 */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: #eff5f1;
+    --surface: #fff;
+    --field: #fff;
+    --popover: #fff;
+    --frost: none;
+  }
+  .app-backdrop {
+    display: none;
+  }
+  .modal::backdrop {
+    backdrop-filter: none;
+  }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  :root {
+    --popover: #fff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none;
+    animation: none;
+  }
+}

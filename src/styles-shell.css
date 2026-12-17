@@ -1,0 +1,403 @@
+/* 窗口底层的绿光透过磨砂框体。卡片复用已模糊的背景，避免滚动时逐张计算滤镜。 */
+.app-backdrop,
+.loading-page {
+  background:
+    radial-gradient(ellipse 50% 66% at -6% 4%, #a4eac1 0%, transparent 72%),
+    radial-gradient(ellipse 50% 66% at 105% 8%, #82af9e 0%, transparent 75%),
+    radial-gradient(ellipse 48% 55% at 49% 102%, #7bdbab 0%, transparent 80%),
+    linear-gradient(125deg, var(--canvas), #f4f6f6 48%, #d4e1dd);
+}
+.app-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+.app-backdrop::before,
+.app-backdrop::after {
+  content: "";
+  position: absolute;
+  width: 100%;
+  height: 65%;
+  border-radius: 50%;
+  transform: rotate(-35deg);
+  filter: blur(5px);
+}
+.app-backdrop::before {
+  left: -42%;
+  bottom: -14%;
+  box-shadow:
+    0 34px 82px rgba(42, 147, 94, 0.38),
+    inset 0 -40px 90px white;
+}
+.app-backdrop::after {
+  right: -32%;
+  top: -36%;
+  box-shadow:
+    0 45px 70px rgba(47, 114, 83, 0.29),
+    inset 0 -40px 80px white;
+}
+.app-frame {
+  position: fixed;
+  inset: 12px;
+  display: grid;
+  grid-template-rows: 72px minmax(0, 1fr);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
+  backdrop-filter: var(--frost);
+  overflow: hidden;
+  box-shadow:
+    0 16px 60px rgba(11, 50, 33, 0.14),
+    inset 0 1px 0 white;
+}
+
+/* 顶部：品牌 + 胶囊导航 + 状态 */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 22px 0 18px;
+  min-width: 0;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding-right: 6px;
+}
+.brand b {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+.brand-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--graphite);
+  color: var(--mint);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-dark);
+}
+.top-nav {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  box-shadow: var(--shadow-card);
+}
+.nav-pill {
+  height: 38px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 999px;
+  padding: 0 16px 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+.nav-pill small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.nav-pill:hover:not(.active) {
+  background: #fff;
+  color: var(--ink);
+}
+.nav-pill.active {
+  background: var(--graphite);
+  border-color: var(--ink);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: var(--shadow-dark);
+}
+.nav-pill.active svg {
+  color: var(--mint);
+}
+.nav-pill.active small {
+  color: var(--mint);
+}
+.topbar-right {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--glass);
+  font-size: 12px;
+  color: var(--ink-2);
+  border: 1px solid var(--glass-border);
+}
+.status-chip svg {
+  color: var(--green-ink);
+}
+
+/* 主体：左侧分类栏（设置页没有）+ 工作区 + 右侧详情面板（账号和收藏页才有） */
+.frame-body {
+  display: flex;
+  min-height: 0;
+}
+.frame-body > .workspace {
+  flex: 1;
+}
+.frame-body > .detail-panel {
+  width: var(--detail-width, 340px);
+  flex-shrink: 0;
+}
+.frame-body.with-rail > .workspace {
+  padding-left: 6px;
+}
+
+/* 左侧分类栏：平台色图标 + 名称 + 数量 */
+.rail {
+  width: 80px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 0 16px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.rail-divider {
+  width: 28px;
+  height: 1px;
+  background: var(--line-strong);
+  margin: 4px 0;
+  flex-shrink: 0;
+}
+.rail-item {
+  width: 68px;
+  border: 0;
+  background: none;
+  padding: 6px 2px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-2);
+  flex-shrink: 0;
+  transition: background 0.18s;
+}
+.rail-item:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+.rail-icon {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 700;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--ink-2);
+  transition:
+    background 0.18s,
+    border-color 0.18s,
+    box-shadow 0.18s;
+  box-shadow: 0 2px 6px rgba(6, 33, 20, 0.06);
+}
+.rail-icon.is-platform {
+  border-color: var(--line-strong);
+  color: var(--platform-color);
+  background: #fff;
+}
+/* 30px 内框负责消除图片留白，数量角标独立于图案缩放，避免一起被裁切。 */
+.platform-icon-optical {
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.platform-icon-optical .platform-logo {
+  position: absolute;
+  width: var(--logo-image-size);
+  height: var(--logo-image-size);
+  max-width: none;
+  max-height: none;
+  left: calc(50% + var(--logo-offset-x));
+  top: calc(50% + var(--logo-offset-y));
+  transform: translate(-50%, -50%);
+}
+.platform-icon-optical .platform-fallback {
+  width: 28px;
+  height: 28px;
+}
+.rail-count {
+  position: absolute;
+  right: -8px;
+  bottom: -4px;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--line-strong);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+  color: var(--ink-2);
+}
+.rail-label {
+  max-width: 64px;
+  font-size: 11px;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rail-item.active .rail-icon {
+  background: var(--graphite);
+  border-color: var(--ink);
+  color: var(--mint);
+  box-shadow: var(--shadow-dark);
+}
+.rail-item.active .rail-icon.is-platform {
+  background: #fff;
+  color: var(--platform-color);
+  border-color: var(--platform-color);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--platform-color) 40%, transparent);
+}
+.rail-item.active .rail-count {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: var(--accent-ink);
+}
+.rail-item.active .rail-label {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* 主工作区：内部滚动，左右留白和顶部导航对齐 */
+.workspace {
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 6px 20px 0 22px;
+  min-width: 0;
+  /* 顶部淡出，内容滚到导航下方时不会被硬切 */
+  mask-image: linear-gradient(to bottom, transparent 0, #000 12px);
+}
+.workspace-main {
+  min-width: 0;
+}
+
+/* 页面标题：第一行黑色，第二行浅灰，对应参考图的问候语 */
+.page-heading {
+  padding: 18px 4px 26px;
+}
+.page-heading h1,
+.hero h1 {
+  font-size: 28px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.page-heading h1 > span,
+.hero h1 > span {
+  display: block;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.workspace-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 26px 4px 20px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.workspace-footer > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.workspace-error {
+  margin-top: 18px;
+}
+
+.toast {
+  position: fixed;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(13, 20, 17, 0.9);
+  color: #f2f4f6;
+  z-index: 100;
+  padding: 10px 10px 10px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 999px;
+  box-shadow: var(--shadow-float);
+  font-size: 13px;
+  max-width: min(720px, 85vw);
+  overflow-wrap: anywhere;
+  backdrop-filter: var(--frost);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+.toast > svg {
+  color: var(--mint);
+}
+.toast .icon-button {
+  color: #a6abb3;
+}
+.toast .icon-button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.loading-page {
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 14px;
+}
+.loading-mark {
+  width: 64px;
+  height: 64px;
+  border-radius: 21px;
+  display: grid;
+  place-items: center;
+  background: var(--graphite);
+  color: var(--mint);
+  margin-bottom: 6px;
+  box-shadow: var(--shadow-dark);
+}
+.loading-page h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+.loading-page p {
+  color: var(--muted);
+  font-size: 14px;
+}

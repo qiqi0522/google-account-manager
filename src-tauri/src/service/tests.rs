@@ -15,10 +15,11 @@ fn new_vault() -> (TempDir, VaultService) {
 fn spreadsheet_preview_is_read_only_then_preserves_metadata_and_exports_selected_ids() {
     let (folder, mut vault) = new_vault();
     vault.preview(TEST_RECORD).unwrap();
-    vault.commit_import("skip", "工作").unwrap();
+    vault.commit_import("skip", "工作", &[]).unwrap();
     let id = vault.list().unwrap()[0].id.clone();
     let mut input = vault.get(&id).unwrap();
     input.group = "文件分组".into();
+    input.extra_groups = vec!["甲组".into(), "乙组".into()];
     input.notes = "多行备注\n第二行".into();
     input.favorite = true;
     input.status = "attention".into();
@@ -31,10 +32,11 @@ fn spreadsheet_preview_is_read_only_then_preserves_metadata_and_exports_selected
     assert_eq!(preview.duplicates, 1);
     vault.delete(&id).unwrap();
     vault
-        .commit_preview(&preview.preview_id, "skip", "")
+        .commit_preview(&preview.preview_id, "skip", "", &[])
         .unwrap();
     let list = vault.list().unwrap();
     assert_eq!(list[0].group, "文件分组");
+    assert_eq!(list[0].extra_groups, ["甲组", "乙组"]);
     assert_eq!(list[0].notes, "多行备注\n第二行");
     assert!(list[0].favorite);
     assert_eq!(list[0].status, "attention");
@@ -46,27 +48,72 @@ fn spreadsheet_preview_is_read_only_then_preserves_metadata_and_exports_selected
     let csv = folder.path().join("selected.csv");
     crate::tabular::write(&csv, "csv", &vault.export_accounts(Some(&ids)).unwrap()).unwrap();
     assert_eq!(crate::tabular::read(&csv).unwrap().accounts.len(), 1);
+    let preview = vault
+        .preview_parsed(crate::tabular::read(&csv).unwrap())
+        .unwrap();
+    vault.delete(&ids[0]).unwrap();
+    vault
+        .commit_preview(
+            &preview.preview_id,
+            "skip",
+            "覆盖分组",
+            &["额外分组".into()],
+        )
+        .unwrap();
+    let list = vault.list().unwrap();
+    assert_eq!(list[0].group, "覆盖分组");
+    assert_eq!(list[0].extra_groups, ["额外分组"]);
+}
+
+#[test]
+fn invalid_group_selection_keeps_the_preview_available_for_correction() {
+    let (_folder, mut vault) = new_vault();
+    let preview = vault.preview(TEST_RECORD).unwrap();
+    let id = &preview.preview_id;
+    let groups: Vec<_> = (1..=32).map(|i| format!("组{i}")).collect();
+    assert!(vault.commit_preview(id, "skip", "首组", &groups).is_err());
+    assert!(
+        vault
+            .commit_preview(id, "skip", "首组", &["字".repeat(41)])
+            .is_err()
+    );
+    assert!(vault.is_preview_current(id));
+    assert!(vault.list().unwrap().is_empty());
+    vault
+        .commit_preview(id, "skip", &"字".repeat(40), &groups[..31])
+        .unwrap();
+    let list = vault.list().unwrap();
+    assert_eq!(list[0].extra_groups, groups[..31]);
+    let mut account = vault.get(&list[0].id).unwrap();
+    account.extra_groups.push("第33组".into());
+    assert!(vault.save(Some(&list[0].id), account).is_err());
+    assert_eq!(vault.list().unwrap()[0].extra_groups.len(), 31);
 }
 
 #[test]
 fn import_duplicate_policy_preserves_metadata_and_password_characters() {
     let (_folder, mut vault) = new_vault();
     vault.preview(TEST_RECORD).unwrap();
-    assert_eq!(vault.commit_import("skip", "工作").unwrap().added, 1);
+    assert_eq!(vault.commit_import("skip", "工作", &[]).unwrap().added, 1);
     let id = vault.list().unwrap()[0].id.clone();
     let mut account = vault.get(&id).unwrap();
     account.notes = "fictional note".into();
+    account.extra_groups = vec!["保留".into()];
     account.favorite = true;
     vault.save(Some(&id), account).unwrap();
     assert_eq!(vault.preview(TEST_RECORD).unwrap().duplicates, 1);
-    assert_eq!(vault.commit_import("skip", "其他").unwrap().skipped, 1);
+    assert_eq!(vault.commit_import("skip", "其他", &[]).unwrap().skipped, 1);
     vault
         .preview("ALICE@example.com----  next\\*password  --------")
         .unwrap();
-    assert_eq!(vault.commit_import("update", "其他").unwrap().updated, 1);
+    assert_eq!(
+        vault.commit_import("update", "其他", &[]).unwrap().updated,
+        1
+    );
     let updated = vault.get(&id).unwrap();
     assert_eq!(updated.password, "  next\\*password  ");
     assert_eq!(updated.group, "工作");
+    assert_eq!(updated.extra_groups, ["保留"]);
     assert_eq!(updated.notes, "fictional note");
     assert!(updated.favorite);
     assert!(updated.totp_secret.is_empty());
@@ -76,7 +123,9 @@ fn import_duplicate_policy_preserves_metadata_and_password_characters() {
 fn database_contains_no_plaintext_and_detects_row_tampering() {
     let (folder, mut vault) = new_vault();
     vault.preview(TEST_RECORD).unwrap();
-    vault.commit_import("skip", "private-group").unwrap();
+    vault
+        .commit_import("skip", "private-group", &["private-extra".into()])
+        .unwrap();
     let bytes = std::fs::read(folder.path().join("vault.db")).unwrap();
     let text = String::from_utf8_lossy(&bytes);
     for forbidden in [
@@ -85,6 +134,7 @@ fn database_contains_no_plaintext_and_detects_row_tampering() {
         "backup@example.com",
         "JBSWY3DPEHPK3PXP",
         "private-group",
+        "private-extra",
         TEST_PASSWORD,
     ] {
         assert!(!text.contains(forbidden));
@@ -105,7 +155,7 @@ fn database_contains_no_plaintext_and_detects_row_tampering() {
 fn account_crud_rejects_duplicates_and_missing_ids() {
     let (_folder, mut vault) = new_vault();
     vault.preview(TEST_RECORD).unwrap();
-    vault.commit_import("skip", "个人").unwrap();
+    vault.commit_import("skip", "个人", &[]).unwrap();
     let id = vault.list().unwrap()[0].id.clone();
     let input = vault.get(&id).unwrap();
     assert!(vault.save(None, input).is_err());
@@ -134,7 +184,7 @@ fn failed_import_rolls_back_all_rows_and_clears_pending() {
             "{TEST_RECORD}\nbob@example.com----test-password--------"
         ))
         .unwrap();
-    assert!(vault.commit_import("skip", "").is_err());
+    assert!(vault.commit_import("skip", "", &[]).is_err());
     assert_eq!(vault.repository.count().unwrap(), 0);
     assert!(vault.pending.is_none());
     assert!(vault.repository.connection.is_autocommit());
@@ -144,7 +194,9 @@ fn failed_import_rolls_back_all_rows_and_clears_pending() {
 fn backup_restore_needs_no_password_and_keeps_rollback_snapshot() {
     let (folder, mut vault) = new_vault();
     vault.preview(TEST_RECORD).unwrap();
-    vault.commit_import("skip", "工作").unwrap();
+    vault
+        .commit_import("skip", "工作", &["常用".into()])
+        .unwrap();
     let backup = folder.path().join("backup.db");
     vault.backup(&backup).unwrap();
     assert!(vault.backup(&folder.path().join("vault.db")).is_err());
@@ -153,7 +205,9 @@ fn backup_restore_needs_no_password_and_keeps_rollback_snapshot() {
     assert!(vault.list().unwrap().is_empty());
     let rollback = vault.restore(&backup).unwrap();
     assert!(Path::new(&rollback).exists());
-    assert_eq!(vault.list().unwrap()[0].email, "alice@example.com");
+    let restored = vault.list().unwrap();
+    assert_eq!(restored[0].email, "alice@example.com");
+    assert_eq!(restored[0].extra_groups, ["常用"]);
     let mut previous = VaultService::open(rollback.into()).unwrap();
     assert!(previous.list().unwrap().is_empty());
 }
@@ -180,8 +234,11 @@ fn summaries_and_import_preview_do_not_serialize_credentials() {
     let json = serde_json::to_string(&preview).unwrap();
     assert!(!json.contains("fictional-only-password"));
     assert!(!json.contains("JBSWY3DPEHPK3PXP"));
-    vault.commit_import("skip", "").unwrap();
+    vault
+        .commit_import("skip", "工作", &["常用".into()])
+        .unwrap();
     let json = serde_json::to_string(&vault.list().unwrap()).unwrap();
+    assert!(json.contains(r#""extraGroups":["常用"]"#));
     assert!(!json.contains("password"));
     assert!(!json.contains("totpSecret"));
     assert!(vault.codes(&[]).unwrap().is_empty());
@@ -193,7 +250,7 @@ fn failed_repreview_discards_the_previous_pending_credentials() {
     vault.preview(TEST_RECORD).unwrap();
     assert!(vault.preview("").is_err());
     assert!(vault.pending.is_none());
-    assert!(vault.commit_import("skip", "").is_err());
+    assert!(vault.commit_import("skip", "", &[]).is_err());
     assert!(vault.list().unwrap().is_empty());
 }
 
@@ -211,12 +268,12 @@ fn only_the_current_confirmed_snapshot_can_be_saved_or_cancelled() {
     assert!(service.is_preview_current(&second.preview_id));
     assert!(
         service
-            .commit_preview(&first.preview_id, "skip", "")
+            .commit_preview(&first.preview_id, "skip", "", &[])
             .is_err()
     );
     assert_eq!(service.repository.count().unwrap(), 0);
     service
-        .commit_preview(&second.preview_id, "skip", "")
+        .commit_preview(&second.preview_id, "skip", "", &[])
         .unwrap();
     assert_eq!(service.list().unwrap()[0].email, "bob@example.com");
     assert!(!service.has_pending_import());
@@ -226,7 +283,7 @@ fn only_the_current_confirmed_snapshot_can_be_saved_or_cancelled() {
 fn login_copy_fields_return_original_password_and_the_complete_four_part_record() {
     let (_folder, mut service) = new_vault();
     service.preview(TEST_RECORD).unwrap();
-    service.commit_import("skip", "").unwrap();
+    service.commit_import("skip", "", &[]).unwrap();
     let id = service.list().unwrap()[0].id.clone();
     assert_eq!(
         &*service.field(&id, "password").unwrap(),
@@ -252,7 +309,7 @@ fn platforms_are_detected_from_email_unless_chosen_and_notes_change_alone() {
         )
         .unwrap();
     assert_eq!(preview.providers, ["microsoft", "other"]);
-    vault.commit_import("skip", "").unwrap();
+    vault.commit_import("skip", "", &[]).unwrap();
     let list = vault.list().unwrap();
     let find = |email: &str| list.iter().find(|a| a.email == email).unwrap();
     assert_eq!(find("carol@outlook.com").provider, "microsoft");

@@ -28,6 +28,7 @@ export function VaultDialogs({ controller }: { controller: VaultController }) {
     case "import":
       return ready ? (
         <ImportDialog
+          groups={list.groups}
           preview={dialogs.preview}
           automatic={dialogs.autoDetected}
           busy={busy}
@@ -43,6 +44,7 @@ export function VaultDialogs({ controller }: { controller: VaultController }) {
     case "editor":
       return ready ? (
         <AccountEditor
+          groups={list.groups}
           initial={dialogs.editor}
           editing={dialogs.editingId !== null}
           busy={busy}

@@ -140,6 +140,10 @@ pub fn seal(
         })
         .log_err(VaultError::Internal)?,
     );
+    // GCM 密文长度等于明文长度加认证标签，超限时在口令派生和写盘前返回。
+    if plaintext.len() as u64 > MAX_PACKAGE_BYTES - (HEADER_BYTES + TAG_BYTES) as u64 {
+        return Err(invalid("迁移包超过 32 MiB，请缩小筛选范围后分批导出"));
+    }
     let key = derive_key(passphrase, &salt, params)?;
     let cipher = Aes256Gcm::new_from_slice(&key[..]).log_err(VaultError::Internal)?;
     let ciphertext = cipher

@@ -69,9 +69,9 @@ describe("IPC 封装与 Rust 命令签名一致", () => {
     ["cancelImport 全部", () => api.cancelImport(null), "cancel_import", { previewId: null }],
     [
       "commitImport",
-      () => api.commitImport("p", "update", "工作"),
+      () => api.commitImport("p", "update", ["工作", "项目"]),
       "commit_import",
-      { previewId: "p", mode: "update", group: "工作" },
+      { previewId: "p", mode: "update", group: "工作", extraGroups: ["项目"] },
     ],
     [
       "exportTable",

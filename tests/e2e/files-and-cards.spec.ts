@@ -16,6 +16,7 @@ async function setup(page: Page) {
       email: `user${i}@example.com`,
       recoveryEmail: "",
       group: i < 14 ? "工作" : "个人",
+      extraGroups: i < 14 ? ["协作", "内容组"] : ["协作"],
       status: "active",
       notes: "",
       favorite: false,
@@ -237,4 +238,23 @@ test("encrypted packages need a confirmed passphrase and import through the same
   expect((await calls()).find((call) => call.command === "commit_import")?.args.previewId).toBe(
     "package-snapshot",
   );
+});
+
+test("通过附加分组导出全部页，每个账号只导出一次", async ({ page }) => {
+  await setup(page);
+  await choose(page, "筛选分组", "内容组");
+  await page.getByRole("button", { name: "导出", exact: true }).click();
+  await choose(page, "导出范围", /^当前筛选结果/);
+  await page.getByRole("button", { name: "选择位置并导出 14 个账号", exact: true }).click();
+  const ids = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          __fileCalls: { command: string; args: { ids: string[] } }[];
+        }
+      ).__fileCalls.find((call) => call.command === "export_file")?.args.ids,
+  );
+  expect(ids).toHaveLength(14);
+  expect(new Set(ids).size).toBe(14);
+  expect(ids).not.toContain("demo-14");
 });

@@ -1,3 +1,4 @@
+import { groupFields } from "../groups";
 import type { ImportMode, ImportPreview, ImportResult } from "../types";
 import { call, subscribe } from "./client";
 
@@ -40,9 +41,9 @@ export function cancelImport(previewId: string | null): Promise<void> {
 export function commitImport(
   previewId: string,
   mode: ImportMode,
-  group: string,
+  groups: string[],
 ): Promise<ImportResult> {
-  return call<ImportResult>("commit_import", { previewId, mode, group });
+  return call<ImportResult>("commit_import", { previewId, mode, ...groupFields(groups) });
 }
 
 /** Rust 检测到剪贴板序号变化时触发，事件本身不带任何剪贴板内容。 */

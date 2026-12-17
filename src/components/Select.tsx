@@ -206,7 +206,7 @@ export function Select<T extends string>({
                 onClick={() => choose(index)}
                 onKeyDown={() => {}}
               >
-                <span>{option.label}</span>
+                <span title={option.label}>{option.label}</span>
                 {selected && <Check size={15} />}
               </div>
             );

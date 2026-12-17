@@ -9,10 +9,55 @@ fn input(provider: &str, login: &str) -> AccountInput {
         recovery_email: String::new(),
         totp_secret: String::new(),
         group: String::new(),
+        extra_groups: Vec::new(),
         status: "active".into(),
         notes: String::new(),
         favorite: false,
     }
+}
+
+#[test]
+fn muse_keeps_one_record_across_group_edits_and_reopen() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("accounts.db");
+    let mut vault = VaultService::open(path.clone()).unwrap();
+    let mut account = input("muse.ai", "Artist");
+    account.group = " 设计,开发 ".into();
+    account.extra_groups = vec![
+        " 常用 ".into(),
+        "设计,开发".into(),
+        "".into(),
+        "收藏".into(),
+    ];
+    let id = vault.save(None, account).unwrap();
+    assert!(vault.save(None, input("Muse AI", "Artist")).is_err());
+    drop(vault);
+
+    let mut reopened = VaultService::open(path).unwrap();
+    let list = reopened.list().unwrap();
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].provider, "muse");
+    assert_eq!(list[0].group, "设计,开发");
+    assert_eq!(list[0].extra_groups, ["常用", "收藏"]);
+
+    let mut account = reopened.get(&id).unwrap();
+    account.group.clear();
+    reopened.save(Some(&id), account).unwrap();
+    let updated = reopened.get(&id).unwrap();
+    assert_eq!(updated.group, "常用");
+    assert_eq!(updated.extra_groups, ["收藏"]);
+}
+
+#[test]
+fn legacy_group_names_retain_punctuation_and_empty_extras_are_omitted() {
+    let mut account = input("google", "alice@example.com");
+    account.group = "开发,设计、推广；一组".into();
+    let legacy = serde_json::to_value(&account).unwrap();
+    assert!(legacy.get("extraGroups").is_none());
+    let decoded: AccountInput = serde_json::from_value(legacy).unwrap();
+    let validated = decoded.validate().unwrap();
+    assert_eq!(validated.group, "开发,设计、推广；一组");
+    assert!(validated.extra_groups.is_empty());
 }
 
 #[test]
@@ -78,7 +123,7 @@ fn file_preview_and_duplicate_updates_distinguish_website_platforms() {
     let preview = vault.preview_parsed(parsed).unwrap();
     assert_eq!(preview.duplicates, 1);
     let result = vault
-        .commit_preview(&preview.preview_id, "skip", "")
+        .commit_preview(&preview.preview_id, "skip", "", &[])
         .unwrap();
     assert_eq!((result.added, result.skipped), (3, 1));
     let preview = vault
@@ -86,7 +131,7 @@ fn file_preview_and_duplicate_updates_distinguish_website_platforms() {
         .unwrap();
     assert_eq!(preview.duplicates, 4);
     let result = vault
-        .commit_preview(&preview.preview_id, "update", "")
+        .commit_preview(&preview.preview_id, "update", "", &[])
         .unwrap();
     assert_eq!(result.updated, 4);
     assert_eq!(vault.list().unwrap().len(), 4);
@@ -103,7 +148,7 @@ fn a_credential_update_preserves_the_existing_mail_platform() {
         .preview("member@company.cn----new-fictional-password--------")
         .unwrap();
     vault
-        .commit_preview(&preview.preview_id, "update", "")
+        .commit_preview(&preview.preview_id, "update", "", &[])
         .unwrap();
     assert_eq!(vault.get(&id).unwrap().provider, "microsoft");
     assert_eq!(vault.get(&id).unwrap().password, "new-fictional-password");

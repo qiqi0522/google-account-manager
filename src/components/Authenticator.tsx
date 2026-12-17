@@ -2,6 +2,7 @@ import { Copy, Edit3, ShieldCheck } from "lucide-react";
 import { displayCode } from "../helpers";
 import { platformOf } from "../platforms";
 import type { AccountCode, AccountSummary, CopyField } from "../types";
+import { GroupSummary } from "./GroupSummary";
 import { PlatformMark } from "./PlatformMark";
 
 /** Dedicated authenticator reuses encrypted account seeds; seeds never enter this view. */
@@ -42,7 +43,9 @@ export function Authenticator({
               <PlatformMark platform={account.provider} />
               <div>
                 <b>{account.email}</b>
-                <span>{account.group || platformOf(account.provider).name}</span>
+                <span>
+                  <GroupSummary account={account} fallback={platformOf(account.provider).name} />
+                </span>
               </div>
               <button
                 type="button"

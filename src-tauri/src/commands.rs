@@ -292,15 +292,22 @@ pub async fn cancel_import(
     })
 }
 
+/// 确认当前预览。未指定分组时保留文件里的分组，重复项更新只替换凭据。
 #[tauri::command]
 pub async fn commit_import(
     state: State<'_, SharedVault>,
     preview_id: String,
     mode: String,
     group: String,
+    extra_groups: Option<Vec<String>>,
 ) -> Result<ImportResult> {
     access(&state, |vault| {
-        vault.commit_preview(&preview_id, &mode, &group)
+        vault.commit_preview(
+            &preview_id,
+            &mode,
+            &group,
+            extra_groups.as_deref().unwrap_or_default(),
+        )
     })
 }
 

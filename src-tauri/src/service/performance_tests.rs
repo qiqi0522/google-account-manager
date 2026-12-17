@@ -13,7 +13,10 @@ fn list_one_thousand_encrypted_accounts_within_interactive_budget() {
         .collect::<Vec<_>>()
         .join("\n");
     vault.preview(&input).unwrap();
-    assert_eq!(vault.commit_import("skip", "测试分组").unwrap().added, 1000);
+    assert_eq!(
+        vault.commit_import("skip", "测试分组", &[]).unwrap().added,
+        1000
+    );
     let started = Instant::now();
     assert_eq!(vault.list().unwrap().len(), 1000);
     let elapsed = started.elapsed();

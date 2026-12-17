@@ -12,7 +12,9 @@ export interface AccountInput {
   password: string;
   recoveryEmail: string;
   totpSecret: string;
+  /** 保持旧版的单个分组名，后续名称按加入顺序存放在 extraGroups。 */
   group: string;
+  extraGroups?: string[];
   status: AccountStatus;
   notes: string;
   favorite: boolean;

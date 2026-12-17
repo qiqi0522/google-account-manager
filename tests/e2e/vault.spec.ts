@@ -112,6 +112,7 @@ async function installBridge(page: Page, seeded = false) {
                 email: `${name}@example.com`,
                 recoveryEmail: "backup@example.com",
                 group: args.group,
+                extraGroups: args.extraGroups,
                 status: "active",
                 notes: "",
                 favorite: false,
@@ -422,4 +423,82 @@ test("themed dropdowns work from the keyboard and Escape only closes the list", 
   await page.getByRole("heading", { name: "我的账号" }).click();
   await expect(page.getByRole("listbox")).toHaveCount(0);
   await expect(sort).toHaveText("邮箱 A–Z");
+});
+
+test("在编辑器中多选分组、筛选、移除并保留唯一账号", async ({ page }) => {
+  await installBridge(page, true);
+  await page.goto("/");
+  const grid = page.getByTestId("account-grid");
+  const detail = page.locator(".detail-panel");
+  const editor = page.getByRole("dialog");
+  const selectGroup = (group: string) => choose(page, "筛选分组", group);
+  const account = page.getByRole("button", { name: "查看账号 alice@example.com" });
+  await account.click();
+  await detail.getByRole("button", { name: "编辑账号" }).click();
+  await editor.getByLabel("分组", { exact: true }).fill("个人");
+  await editor.getByRole("button", { name: "加入分组 个人账号" }).click();
+  await expect(editor.getByLabel("分组", { exact: true })).toHaveValue("");
+  const draft = editor.getByLabel("分组", { exact: true });
+  await draft.fill("项目组");
+  await draft.press("Enter");
+  await expect(editor).toBeVisible();
+  await draft.fill("项目组， 设计");
+  await editor.getByRole("button", { name: "保存账号" }).click();
+  await expect(detail.locator(".membership")).toHaveText([
+    "工作账号",
+    "个人账号",
+    "项目组",
+    "设计",
+  ]);
+  await expect(grid.locator("article")).toHaveCount(5);
+  for (const name of ["工作账号", "个人账号", "设计"]) {
+    await selectGroup(name);
+    await expect(account).toHaveCount(1);
+  }
+  await expect(grid.locator("article")).toHaveCount(1);
+  await page.getByRole("button", { name: "列表", exact: true }).click();
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(page.locator("tbody .group-summary")).toHaveAttribute(
+    "title",
+    "工作账号 · 个人账号 · 项目组 · 设计",
+  );
+  await detail.getByRole("button", { name: "编辑账号" }).click();
+  for (const name of ["工作账号", "个人账号", "项目组", "设计"]) {
+    await editor.getByRole("button", { name: `移除分组 ${name}` }).click();
+  }
+  await editor.getByRole("button", { name: "保存账号" }).click();
+  await expect(page.getByRole("combobox", { name: "筛选分组" })).toHaveText("全部分组");
+  await selectGroup("未分组");
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(page.locator("tbody")).toContainText("alice@example.com");
+});
+
+test("新导入的同一条账号在附加分组和验证码视图中可见", async ({ page }) => {
+  await installBridge(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "从剪贴板导入", exact: true }).click();
+  const input = page.getByLabel("新账号分组");
+  await input.fill("项目一");
+  await page.getByRole("button", { name: "添加分组", exact: true }).click();
+  await input.fill("团队");
+  await page.getByRole("button", { name: "确认导入 2 条" }).click();
+  await expect(page.getByTestId("account-grid").locator("article")).toHaveCount(2);
+  await page.getByRole("button", { name: /2FA 验证器/ }).click();
+  await choose(page, "筛选分组", "团队");
+  await expect(page.locator(".auth-card")).toHaveCount(2);
+  await expect(page.locator(".auth-card").first()).toContainText("项目一 · 团队");
+});
+
+test("分组筛选仅显示组内详情，新账号预选当前分组，超长名称阻止保存", async ({ page }) => {
+  await installBridge(page, true);
+  await page.goto("/");
+  await page.getByRole("button", { name: "查看账号 alice@example.com" }).click();
+  await choose(page, "筛选分组", "个人账号");
+  await expect(page.locator(".detail-panel")).not.toContainText("alice@example.com");
+  await page.getByRole("button", { name: "添加账号", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: "移除分组 个人账号" })).toBeVisible();
+  await dialog.getByLabel("分组", { exact: true }).fill("甲".repeat(41));
+  await expect(dialog.getByRole("alert")).toContainText("40");
+  await expect(dialog.getByRole("button", { name: "保存账号" })).toBeDisabled();
 });

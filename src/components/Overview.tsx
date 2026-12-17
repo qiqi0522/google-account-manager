@@ -11,17 +11,18 @@ const TICK_COUNT = 28;
 /** Real account counts drive the overview; the initial empty vault contains no seeded accounts. */
 export function Overview({
   accounts,
+  groupCount,
   onImport,
   onView,
 }: {
   accounts: AccountSummary[];
+  groupCount: number;
   onImport: () => void;
   onView: (view: View) => void;
 }) {
   const total = accounts.length;
   const secured = accounts.filter((account) => account.hasTotp).length;
   const favorites = accounts.filter((account) => account.favorite).length;
-  const groups = new Set(accounts.map((account) => account.group).filter(Boolean)).size;
   const platforms = new Set(accounts.map((account) => account.provider)).size;
   const latest = accounts.reduce((max, account) => Math.max(max, account.updatedAt), 0);
   const coverage = total ? Math.round((secured / total) * 100) : 0;
@@ -121,7 +122,7 @@ export function Overview({
         <span className="glow-caption">已收藏</span>
         <div className="glow-number">
           <strong className="num">{favorites.toLocaleString("zh-CN")}</strong>
-          <span className="num">{groups} 个分组</span>
+          <span className="num">{groupCount} 个分组</span>
         </div>
         <Ticks ratio={favoriteShare / 100} />
         <div className="glow-foot">

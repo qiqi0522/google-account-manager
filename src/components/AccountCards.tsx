@@ -2,6 +2,7 @@ import { ArrowUpRight, ShieldCheck, Star, StickyNote, Trash2 } from "lucide-reac
 import { displayDate } from "../helpers";
 import { platformOf } from "../platforms";
 import { type AccountSummary, STATUS_LABELS } from "../types";
+import { GroupSummary } from "./GroupSummary";
 import { PlatformMark } from "./PlatformMark";
 
 /** 卡片：点击查看详情，右上角收藏与删除（删除会先弹确认）；复制等操作在右侧详情里。 */
@@ -38,7 +39,9 @@ export function AccountCards({
               <PlatformMark platform={account.provider} size={40} />
               <span className="card-provider">
                 {platformOf(account.provider).name} 账号
-                <small>{account.group || "未分组"}</small>
+                <small>
+                  <GroupSummary account={account} />
+                </small>
               </span>
             </span>
             <strong className="card-email">{account.email}</strong>

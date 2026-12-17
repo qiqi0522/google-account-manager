@@ -1,3 +1,4 @@
+import { accountGroups } from "./groups";
 import {
   PLATFORMS,
   type PlatformInfo,
@@ -9,7 +10,8 @@ import type { AccountStatus, AccountSummary, View } from "./types";
 
 export interface AccountFilter {
   query?: string;
-  group?: string;
+  /** 空字符串表示全部，null 单独筛选未分组账号。 */
+  group?: string | null;
   status?: AccountStatus | "";
   platform?: string;
 }
@@ -21,13 +23,14 @@ export function filterAccounts(accounts: AccountSummary[], view: View, filter: A
   return accounts.filter((account) => {
     if (view === "favorites" && !account.favorite) return false;
     if (view === "authenticator" && !account.hasTotp) return false;
-    if (group && account.group !== group) return false;
+    if (group === null && (account.group || account.extraGroups?.length)) return false;
+    if (group && account.group !== group && !account.extraGroups?.includes(group)) return false;
     if (status && account.status !== status) return false;
     if (platform && platformOf(account.provider).id !== platform) return false;
     if (!keyword) return true;
     return (
-      [account.email, account.recoveryEmail, account.notes, account.group].some((field) =>
-        field.toLowerCase().includes(keyword),
+      [account.email, account.recoveryEmail, account.notes, ...accountGroups(account)].some(
+        (field) => field.toLowerCase().includes(keyword),
       ) || platformMatches(account.provider, keyword)
     );
   });
@@ -98,7 +101,7 @@ export function paginate<T>(items: T[], page: number, size: number) {
 
 /** 所有非空分组名，去重后按字典序排列。 */
 export function groupNames(accounts: AccountSummary[]) {
-  return [...new Set(accounts.map((account) => account.group).filter(Boolean))].sort();
+  return [...new Set(accounts.flatMap(accountGroups))].sort();
 }
 
 /** 状态标签上的数量：空字符串表示“全部”。 */

@@ -2,6 +2,9 @@ use super::{Result, invalid};
 use quick_xml::{Reader, events::Event};
 use std::io::{Cursor, Read};
 
+/// 导入和导出共用同一解压大小上限。
+pub(super) const MAX_EXPANDED_BYTES: u64 = 64 * 1024 * 1024;
+
 /// Bound expanded ZIP contents and cell coordinates before Calamine builds dense ranges.
 pub fn check(bytes: &[u8]) -> Result<()> {
     let mut zip = zip::ZipArchive::new(Cursor::new(bytes))
@@ -17,7 +20,7 @@ pub fn check(bytes: &[u8]) -> Result<()> {
         total = total
             .checked_add(entry.size())
             .ok_or_else(|| invalid("Excel 内容过大"))?;
-        if total > 64 * 1024 * 1024 {
+        if total > MAX_EXPANDED_BYTES {
             return Err(invalid("Excel 解压内容不能超过 64 MiB"));
         }
         let name = entry.name().map_err(|_| invalid("Excel 内部文件名无效"))?;
@@ -25,8 +28,8 @@ pub fn check(bytes: &[u8]) -> Result<()> {
             continue;
         }
         let mut xml = zeroize::Zeroizing::new(Vec::new());
-        entry.take(64 * 1024 * 1024 + 1).read_to_end(&mut xml)?;
-        if xml.len() > 64 * 1024 * 1024 {
+        entry.take(MAX_EXPANDED_BYTES + 1).read_to_end(&mut xml)?;
+        if xml.len() as u64 > MAX_EXPANDED_BYTES {
             return Err(invalid("Excel 工作表过大"));
         }
         let mut reader = Reader::from_reader(xml.as_slice());

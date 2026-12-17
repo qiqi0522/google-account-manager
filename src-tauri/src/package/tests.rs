@@ -27,6 +27,7 @@ fn account(email: &str, password: &str) -> AccountInput {
         recovery_email: "backup@example.com".into(),
         totp_secret: "JBSWY3DPEHPK3PXP".into(),
         group: "工作账号".into(),
+        extra_groups: Vec::new(),
         status: "attention".into(),
         notes: "第一行\n第二行".into(),
         favorite: true,
@@ -44,16 +45,13 @@ fn error_message(result: Result<ParsedImport>) -> String {
 #[test]
 fn a_package_roundtrips_every_field_and_hides_credentials() {
     let password = "  fictional\\*pass----word  ";
-    let sealed = seal(
-        &[account("alice@example.com", password)],
-        PASSPHRASE,
-        FAST,
-        1,
-    )
-    .unwrap();
+    let mut input = account("alice@example.com", password);
+    input.extra_groups = vec!["常用".into(), "private-group".into()];
+    let sealed = seal(&[input], PASSPHRASE, FAST, 1).unwrap();
     for needle in [
         password.as_bytes(),
         b"alice@example.com".as_slice(),
+        b"private-group".as_slice(),
         b"JBSWY3DPEHPK3PXP".as_slice(),
     ] {
         assert!(!sealed.windows(needle.len()).any(|window| window == needle));
@@ -65,6 +63,7 @@ fn a_package_roundtrips_every_field_and_hides_credentials() {
     assert_eq!(restored.password, password);
     assert_eq!(restored.totp_secret, "JBSWY3DPEHPK3PXP");
     assert_eq!(restored.group, "工作账号");
+    assert_eq!(restored.extra_groups, ["常用", "private-group"]);
     assert_eq!(restored.status, "attention");
     assert_eq!(restored.notes, "第一行\n第二行");
     assert!(restored.favorite);
@@ -141,6 +140,38 @@ fn invalid_and_duplicate_entries_are_reported_by_position_without_secrets() {
     assert_eq!(parsed.duplicates, 1);
     assert_eq!(parsed.errors[0].line, 2);
     assert!(!parsed.errors[0].message.contains("fictional-secret-two"));
+}
+
+#[test]
+fn oversized_grouped_exports_reject_the_batch_without_replacing_existing_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut input = account("demo@example.com", "fictional");
+    input.group = "组".repeat(40);
+    input.extra_groups = (1..32)
+        .map(|i| format!("{}{:02}", "组".repeat(38), i))
+        .collect();
+    input.notes = "字".repeat(1000);
+    let accounts: Vec<_> = (0..MAX_ACCOUNTS)
+        .map(|i| {
+            let mut row = input.clone();
+            row.email = format!("demo{i}@example.com");
+            row
+        })
+        .collect();
+    for extension in ["csv", EXTENSION] {
+        let path = dir.path().join(format!("existing.{extension}"));
+        std::fs::write(&path, b"original").unwrap();
+        let result = if extension == EXTENSION {
+            write_file(&path, &accounts, PASSPHRASE, 1)
+        } else {
+            crate::tabular::write(&path, extension, &accounts)
+        };
+        assert!(
+            matches!(result, Err(VaultError::Validation(message)) if message.contains("分批导出")),
+            "{extension}"
+        );
+        assert_eq!(std::fs::read(path).unwrap(), b"original");
+    }
 }
 
 #[test]

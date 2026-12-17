@@ -9,7 +9,7 @@ fn new_database_opens_and_reopens_without_a_master_password() {
     service
         .preview("alice@example.com----fictional-password--------JBSWY3DPEHPK3PXP")
         .unwrap();
-    service.commit_import("skip", "工作").unwrap();
+    service.commit_import("skip", "工作", &[]).unwrap();
     drop(service);
     let mut reopened = VaultService::open(path).unwrap();
     assert_eq!(reopened.list().unwrap()[0].email, "alice@example.com");
@@ -70,7 +70,7 @@ fn an_invalid_windows_wrapped_key_is_rejected_without_resetting_account_data() {
     service
         .preview("alice@example.com----fictional-password--------")
         .unwrap();
-    service.commit_import("skip", "").unwrap();
+    service.commit_import("skip", "", &[]).unwrap();
     service.repository.set_protected_key(&[0; 64]).unwrap();
     drop(service);
     assert!(matches!(

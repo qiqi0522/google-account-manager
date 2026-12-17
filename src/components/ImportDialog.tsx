@@ -2,6 +2,7 @@ import { AlertCircle, Check, ClipboardPaste, FileText, FileUp, LockKeyhole } fro
 import { useState } from "react";
 import { detectPlatform, platformIdentity, platformOf } from "../platforms";
 import type { ImportMode, ImportPreview } from "../types";
+import { GroupPicker, useGroupPicker } from "./GroupPicker";
 import { Modal } from "./Modal";
 import { PlatformMark } from "./PlatformMark";
 import { Select } from "./Select";
@@ -9,6 +10,7 @@ import { Select } from "./Select";
 /** Clipboard imports are previewed from Rust; raw clipboard credentials never enter this component. */
 export function ImportDialog({
   preview,
+  groups,
   automatic,
   busy,
   error,
@@ -20,6 +22,7 @@ export function ImportDialog({
   onClose,
 }: {
   preview: ImportPreview | null;
+  groups: string[];
   automatic: boolean;
   busy: boolean;
   error: string;
@@ -27,7 +30,7 @@ export function ImportDialog({
   onFile: () => void;
   onPackage: (passphrase: string) => void;
   onPreview: (text: string) => void;
-  onCommit: (mode: ImportMode, group: string) => void;
+  onCommit: (mode: ImportMode, groups: string[]) => void;
   onClose: () => void;
 }) {
   const [text, setText] = useState("");
@@ -35,7 +38,7 @@ export function ImportDialog({
   const [packageOpen, setPackageOpen] = useState(false);
   const [passphrase, setPassphrase] = useState("");
   const [mode, setMode] = useState<ImportMode>("skip");
-  const [group, setGroup] = useState("");
+  const picker = useGroupPicker(groups);
   return (
     <Modal title="批量导入账号" onClose={busy ? () => {} : onClose} wide>
       {automatic && (
@@ -182,7 +185,12 @@ export function ImportDialog({
               <p>错误行会跳过，有效记录仍可导入。</p>
             </div>
           )}
-          <div className="form-grid">
+          <GroupPicker
+            label="新账号分组"
+            picker={picker}
+            disabled={busy}
+            placeholder="留空沿用文件分组，可多选"
+          >
             <div className="form-field">
               <span className="form-label">重复账号处理</span>
               <Select<ImportMode>
@@ -195,16 +203,7 @@ export function ImportDialog({
                 ]}
               />
             </div>
-            <label>
-              新账号分组
-              <input
-                value={group}
-                onChange={(event) => setGroup(event.target.value)}
-                maxLength={40}
-                placeholder="留空保留文件分组，或统一指定分组"
-              />
-            </label>
-          </div>
+          </GroupPicker>
           {mode === "update" && (
             <p className="small muted">
               更新会保留原有分组、备注、收藏和状态；空的备用邮箱或密钥将清空对应字段。
@@ -225,8 +224,8 @@ export function ImportDialog({
         <button
           type="button"
           className="button dark"
-          disabled={busy || !preview?.valid}
-          onClick={() => onCommit(mode, group)}
+          disabled={busy || !preview?.valid || !!picker.error}
+          onClick={() => onCommit(mode, picker.groups)}
         >
           {busy ? "正在处理…" : `确认导入${preview ? ` ${preview.valid} 条` : ""}`}
         </button>

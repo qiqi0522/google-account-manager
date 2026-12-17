@@ -51,12 +51,12 @@ export function useVaultActions(deps: ActionDeps) {
     rereadClipboard: () => replacePreview(api.previewClipboard),
     previewText: (text: string) => replacePreview(() => api.previewText(text)),
     previewPackage: (passphrase: string) => replacePreview(() => api.previewPackage(passphrase)),
-    commit(mode: ImportMode, group: string) {
+    commit(mode: ImportMode, groups: string[]) {
       const preview = dialogs.preview;
       void run(async () => {
         // 确认按钮在没有预览时是禁用的，这里再兜底一次，避免提交空快照。
         if (!preview) return;
-        const result = await api.commitImport(preview.previewId, mode, group);
+        const result = await api.commitImport(preview.previewId, mode, groups);
         dialogs.close();
         await refresh();
         setToast(`导入完成：新增 ${result.added}，更新 ${result.updated}，跳过 ${result.skipped}`);
@@ -108,7 +108,11 @@ export function useVaultActions(deps: ActionDeps) {
     add() {
       setError("");
       dialogs.openEditor(
-        { ...EMPTY_ACCOUNT, provider: list.platform || EMPTY_ACCOUNT.provider },
+        {
+          ...EMPTY_ACCOUNT,
+          group: list.group ?? "",
+          provider: list.platform || EMPTY_ACCOUNT.provider,
+        },
         null,
       );
     },

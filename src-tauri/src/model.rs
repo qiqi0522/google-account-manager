@@ -9,6 +9,33 @@ use crate::{
 
 pub const MAX_ACCOUNTS: usize = 5000;
 const MAX_LOGIN_BYTES: usize = 254;
+/// 每个账号的分组数量及单个分组的字符上限。
+const MAX_GROUPS: usize = 32;
+const MAX_GROUP_CHARS: usize = 40;
+
+/// 旧版分组名允许逗号等标点，因此始终按完整名称去重并保留首次出现的顺序。
+pub fn normalize_groups(group: &str, extra_groups: &[String]) -> Result<(String, Vec<String>)> {
+    let mut names: Vec<&str> = Vec::new();
+    for name in std::iter::once(group).chain(extra_groups.iter().map(String::as_str)) {
+        let name = name.trim();
+        if name.is_empty() || names.contains(&name) {
+            continue;
+        }
+        if name.chars().count() > MAX_GROUP_CHARS {
+            return Err(VaultError::Validation(format!(
+                "每个分组名最多 {MAX_GROUP_CHARS} 字"
+            )));
+        }
+        if names.len() >= MAX_GROUPS {
+            return Err(VaultError::Validation(format!(
+                "每个账号最多加入 {MAX_GROUPS} 个分组"
+            )));
+        }
+        names.push(name);
+    }
+    let mut names = names.into_iter().map(str::to_owned);
+    Ok((names.next().unwrap_or_default(), names.collect()))
+}
 
 /// Sensitive input is never Debug-printed and is zeroized when dropped.
 #[derive(Clone, Serialize, Deserialize, Zeroize, ZeroizeOnDrop)]
@@ -20,6 +47,9 @@ pub struct AccountInput {
     pub recovery_email: String,
     pub totp_secret: String,
     pub group: String,
+    /// 空数组不写入，单分组记录保持旧版密文内的 JSON 结构。
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub extra_groups: Vec<String>,
     pub status: String,
     pub notes: String,
     pub favorite: bool,
@@ -56,11 +86,9 @@ impl AccountInput {
             ));
         }
         self.totp_secret = normalize_secret(&self.totp_secret)?;
-        self.group = self.group.trim().to_string();
-        if self.group.chars().count() > 40 || self.notes.chars().count() > 4000 {
-            return Err(VaultError::Validation(
-                "分组最多 40 字，备注最多 4000 字".into(),
-            ));
+        (self.group, self.extra_groups) = normalize_groups(&self.group, &self.extra_groups)?;
+        if self.notes.chars().count() > 4000 {
+            return Err(VaultError::Validation("备注最多 4000 字".into()));
         }
         if !["active", "attention", "disabled"].contains(&self.status.as_str()) {
             return Err(VaultError::Validation("账号状态无效".into()));
@@ -100,6 +128,8 @@ pub struct AccountSummary {
     pub email: String,
     pub recovery_email: String,
     pub group: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub extra_groups: Vec<String>,
     pub status: String,
     pub notes: String,
     pub favorite: bool,
@@ -116,6 +146,7 @@ impl AccountSummary {
             email: input.email.clone(),
             recovery_email: input.recovery_email.clone(),
             group: input.group.clone(),
+            extra_groups: input.extra_groups.clone(),
             status: input.status.clone(),
             notes: input.notes.clone(),
             favorite: input.favorite,

@@ -14,10 +14,12 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { accountGroups } from "../groups";
 import { displayCode, displayDate } from "../helpers";
 import { platformOf } from "../platforms";
 import type { CopyField } from "../types";
 import { type AccountCode, type AccountSummary, STATUS_LABELS } from "../types";
+import { GroupSummary } from "./GroupSummary";
 import { NotesField } from "./NotesField";
 import { PlatformMark } from "./PlatformMark";
 
@@ -110,7 +112,9 @@ export function AccountTable({
                 {account.notes ? <span>{account.notes}</span> : <span className="is-empty">—</span>}
               </td>
               <td>
-                <span className="group-tag">{account.group || "未分组"}</span>
+                <span className="group-tag">
+                  <GroupSummary account={account} />
+                </span>
               </td>
               <td>
                 <span className={`status-tag ${account.status}`}>
@@ -175,6 +179,7 @@ export function AccountDetail({
         </span>
       </aside>
     );
+  const groups = accountGroups(account);
   const remaining = code?.remaining ?? 0;
   return (
     <aside className="detail-panel">
@@ -216,13 +221,20 @@ export function AccountDetail({
 
       <div className="detail-identity">
         <span className="detail-caption">
-          {platformOf(account.provider).name} 账号 · {account.group || "未分组"}
+          {platformOf(account.provider).name} 账号{groups.length ? "" : " · 未分组"}
         </span>
         <h3 className="detail-email">{account.email}</h3>
-        <span className={`glass-chip status-${account.status}`}>
-          <span className="dot" />
-          {STATUS_LABELS[account.status]}
-        </span>
+        <div className="detail-groups">
+          <span className={`glass-chip status-${account.status}`}>
+            <span className="dot" />
+            {STATUS_LABELS[account.status]}
+          </span>
+          {groups.map((name) => (
+            <span key={name} className="glass-chip membership" title={name}>
+              {name}
+            </span>
+          ))}
+        </div>
       </div>
 
       <div className={`detail-totp ${account.hasTotp ? "" : "is-empty"}`}>

@@ -54,7 +54,11 @@ export function useVault() {
     setSelected(id);
     setPassword("");
   }, []);
-  const active = accounts.find((account) => account.id === selected) ?? null;
+  // 分组变化后，避免右侧继续显示或复制分组以外的账号。
+  const active = list.filtered.find((account) => account.id === selected) ?? null;
+  useEffect(() => {
+    if (selected && !active) select(null);
+  }, [active, selected, select]);
   const codes = useTotpCodes(idsNeedingCodes(list.view, list.visible, active), ready, setError);
 
   const showDetected = useCallback(

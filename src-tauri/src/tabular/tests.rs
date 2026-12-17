@@ -8,6 +8,7 @@ fn account() -> AccountInput {
         recovery_email: "backup@example.com".into(),
         totp_secret: "JBSWY3DPEHPK3PXP".into(),
         group: "工作账号".into(),
+        extra_groups: vec!["=常用".into(), "设计,研发".into(), "含\"引号\"".into()],
         status: "attention".into(),
         notes: "中文备注\n第二行,引号\"".into(),
         favorite: true,
@@ -43,6 +44,33 @@ fn xlsx_and_csv_round_trip_all_fields_and_literal_credentials() {
             );
         }
     }
+}
+
+#[test]
+fn extra_groups_use_an_optional_json_array_and_invalid_cells_only_reject_that_row() {
+    let rows = [
+        ["邮箱", "密码", "extraGroups", "分组", "平台"],
+        ["A", "demo", r#"["素材","设计","素材"]"#, "设计", "Muse AI"],
+        ["B", "demo", "", "剪辑,特效", "Muse"],
+        ["C", "demo", r#"[123,"private"]"#, "", "muse.ai"],
+    ];
+    let parsed = parse_rows(
+        rows.into_iter()
+            .enumerate()
+            .map(|(index, row)| (index + 1, row.into_iter().map(str::to_owned).collect()))
+            .collect(),
+    )
+    .unwrap();
+    assert_eq!(parsed.accounts.len(), 2);
+    assert_eq!(parsed.accounts[0].provider, "muse");
+    assert_eq!(parsed.accounts[0].extra_groups, ["素材"]);
+    assert_eq!(parsed.accounts[1].group, "剪辑,特效");
+    assert!(parsed.accounts[1].extra_groups.is_empty());
+    assert_eq!(parsed.errors.len(), 1);
+    assert_eq!(parsed.errors[0].line, 4);
+    assert!(!parsed.errors[0].message.contains("private"));
+    let oversized = format!(r#"["{}"]"#, "a".repeat(MAX_GROUPS_JSON_BYTES));
+    assert!(parse_extra_groups(&oversized).is_err());
 }
 
 #[test]
@@ -153,7 +181,13 @@ fn xlsx_guard_rejects_forged_dimensions_and_oversized_expansion() {
     for _ in 0..(64 * 1024 + 1) {
         zip.write_all(&block).unwrap();
     }
-    assert!(xlsx_guard::check(&zip.finish().unwrap().into_inner()).is_err());
+    let oversized = zip.finish().unwrap().into_inner();
+    assert!(xlsx_guard::check(&oversized).is_err());
+    let mut file = tempfile::tempfile().unwrap();
+    file.write_all(&oversized).unwrap();
+    assert!(
+        matches!(check_export_size(&file, "xlsx"), Err(VaultError::Validation(message)) if message.contains("64 MiB"))
+    );
 }
 
 #[test]

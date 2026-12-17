@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   countByStatus,
   filterAccounts,
@@ -47,7 +47,7 @@ const isLayout = (value: unknown): value is Layout => value === "cards" || value
 export function useAccountView(accounts: AccountSummary[]) {
   const [view, setView] = useState<View>("accounts");
   const [query, setQuery] = useState("");
-  const [group, setGroup] = useState("");
+  const [group, setGroup] = useState<string | null>("");
   const [statusFilter, setStatusFilter] = useState<AccountStatus | "">("");
   const [platform, setPlatform] = useState("");
   const [page, setPage] = useState(0);
@@ -82,10 +82,14 @@ export function useAccountView(accounts: AccountSummary[]) {
     setQuery(next);
     setPage(0);
   }, []);
-  const pickGroup = useCallback((next: string) => {
+  const pickGroup = useCallback((next: string | null) => {
     setGroup(next);
     setPage(0);
   }, []);
+  // 删除或改名后，当前分组可能已经没有任何成员。
+  useEffect(() => {
+    if (group && !groups.includes(group)) pickGroup("");
+  }, [group, groups, pickGroup]);
   const pickStatus = useCallback((next: AccountStatus | "") => {
     setStatusFilter(next);
     setPage(0);

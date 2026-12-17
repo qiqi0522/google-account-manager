@@ -1,5 +1,6 @@
 import { Eye, EyeOff } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { accountGroups, groupFields } from "../groups";
 import {
   AUTO_PLATFORM,
   detectPlatform,
@@ -8,6 +9,7 @@ import {
   platformOf,
 } from "../platforms";
 import { type AccountInput, type AccountStatus, STATUS_LABELS } from "../types";
+import { GroupPicker, useGroupPicker } from "./GroupPicker";
 import { Modal } from "./Modal";
 import { PlatformMark } from "./PlatformMark";
 import { Select } from "./Select";
@@ -24,6 +26,7 @@ const STATUS_OPTIONS = (Object.keys(STATUS_LABELS) as AccountStatus[]).map((stat
 /** Editor stays mounted only while the user is editing a specific account. */
 export function AccountEditor({
   initial,
+  groups,
   editing,
   busy,
   error,
@@ -31,12 +34,14 @@ export function AccountEditor({
   onClose,
 }: {
   initial: AccountInput;
+  groups: string[];
   editing: boolean;
   busy: boolean;
   error: string;
   onSave: (input: AccountInput) => void;
   onClose: () => void;
 }) {
+  const picker = useGroupPicker(groups, accountGroups(initial));
   const [input, setInput] = useState(initial);
   const [visible, setVisible] = useState(false);
   function field<K extends keyof AccountInput>(key: K, value: AccountInput[K]) {
@@ -48,7 +53,7 @@ export function AccountEditor({
   const website = isWebsitePlatform(input.provider);
   function submit(event: FormEvent) {
     event.preventDefault();
-    onSave(input);
+    if (!picker.error) onSave({ ...input, ...groupFields(picker.groups) });
   }
   return (
     <Modal title={editing ? "编辑账号" : "添加账号"} onClose={busy ? () => {} : onClose} wide>
@@ -126,15 +131,8 @@ export function AccountEditor({
               placeholder="Base32 密钥，可包含空格"
             />
           </label>
-          <label>
-            分组
-            <input
-              maxLength={40}
-              value={input.group}
-              onChange={(event) => field("group", event.target.value)}
-              placeholder="例如：个人、工作"
-            />
-          </label>
+        </div>
+        <GroupPicker label="分组" picker={picker} disabled={busy}>
           <div className="form-field">
             <span className="form-label">账号状态</span>
             <Select<AccountStatus>
@@ -144,7 +142,7 @@ export function AccountEditor({
               options={STATUS_OPTIONS}
             />
           </div>
-        </div>
+        </GroupPicker>
         <label>
           备注
           <textarea
@@ -173,7 +171,7 @@ export function AccountEditor({
           <button type="button" className="button subtle" onClick={onClose} disabled={busy}>
             取消
           </button>
-          <button className="button dark" type="submit" disabled={busy}>
+          <button className="button dark" type="submit" disabled={busy || !!picker.error}>
             {busy ? "保存中…" : "保存账号"}
           </button>
         </div>

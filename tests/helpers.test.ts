@@ -56,6 +56,25 @@ describe("account filtering", () => {
     expect(filterAccounts(accounts, "accounts", { query: "alice", group: "个人" })).toEqual([]);
     expect(filterAccounts(accounts, "accounts").length).toBe(2);
   });
+  it("按任意所属分组精确筛选，搜索附加分组，区分未分组和同名分组", () => {
+    const multi = { ...accounts[0], extraGroups: ["个人", "Project A", "未分组"] };
+    const none = { ...accounts[1], group: "" };
+    const items = [multi, none];
+    expect(groupNames(items)).toEqual(["Project A", "个人", "工作", "未分组"]);
+    for (const group of ["工作", "个人", "Project A", "未分组"]) {
+      expect(
+        filterAccounts(items, "favorites", {
+          group,
+          query: "project",
+          platform: "google",
+          status: "active",
+        }),
+      ).toEqual([multi]);
+    }
+    expect(filterAccounts(items, "accounts", { group: "Project" })).toEqual([]);
+    expect(filterAccounts(items, "accounts", { group: null })).toEqual([none]);
+    expect(filterAccounts(items, "accounts", { group: "" })).toEqual(items);
+  });
   it("narrows by account status when a status tab is selected", () => {
     expect(
       filterAccounts(accounts, "accounts", { status: "attention" }).map((item) => item.id),

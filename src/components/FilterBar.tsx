@@ -1,4 +1,5 @@
 import { ArrowDownUp, LayoutGrid, List, Search, X } from "lucide-react";
+import { useMemo } from "react";
 import { SORT_LABELS, type SortMode } from "../helpers";
 import type { AccountView } from "../hooks/useAccountView";
 import { SEARCH_INPUT_ID } from "../hooks/useShortcuts";
@@ -13,6 +14,18 @@ const SORT_OPTIONS = (Object.keys(SORT_LABELS) as SortMode[]).map((mode) => ({
 
 /** 账号列表上方的状态标签、搜索、分组筛选、排序、卡片 / 列表切换。按平台分类在左侧分类栏。 */
 export function FilterBar({ list, authenticator }: { list: AccountView; authenticator: boolean }) {
+  // 编码选项值，避免用户已有的“未分组”等名称与内置选项冲突。
+  const groupOptions = useMemo(
+    () => [
+      { value: "", label: "全部分组" },
+      { value: "none", label: "未分组" },
+      ...list.groups.map((name) => ({
+        value: `g:${name}`,
+        label: name === "全部分组" || name === "未分组" ? `“${name}”` : name,
+      })),
+    ],
+    [list.groups],
+  );
   return (
     <div className="filter-row">
       {authenticator ? (
@@ -63,12 +76,9 @@ export function FilterBar({ list, authenticator }: { list: AccountView; authenti
         <Select
           variant="pill"
           label="筛选分组"
-          value={list.group}
-          onChange={list.pickGroup}
-          options={[
-            { value: "", label: "全部分组" },
-            ...list.groups.map((name) => ({ value: name, label: name })),
-          ]}
+          value={list.group === null ? "none" : list.group ? `g:${list.group}` : ""}
+          onChange={(value) => list.pickGroup(value === "none" ? null : value.slice(2))}
+          options={groupOptions}
         />
         <Select
           variant="pill"

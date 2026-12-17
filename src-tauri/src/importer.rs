@@ -95,6 +95,7 @@ fn parse_line(line: &str) -> Result<AccountInput> {
         recovery_email: fields[2].into(),
         totp_secret: fields[3].into(),
         group: String::new(),
+        extra_groups: Vec::new(),
         status: "active".into(),
         notes: String::new(),
         favorite: false,

@@ -16,6 +16,7 @@ async function setupPlatforms(page: Page): Promise<void> {
       email: input.email,
       recoveryEmail: input.recoveryEmail,
       group: input.group,
+      extraGroups: input.extraGroups,
       status: input.status,
       notes: input.notes,
       favorite: input.favorite,
@@ -143,6 +144,7 @@ test("从 Muse AI 添加同邮箱账号后，可通过网站别名精确找到�
   await expect(page.getByRole("combobox", { name: "账号平台" })).toHaveText("Muse AI");
   await page.getByLabel("登录账号", { exact: true }).fill("shared@gmail.com");
   await page.getByLabel("登录密码", { exact: true }).fill("fictional-password");
+  await page.getByLabel("分组", { exact: true }).fill("创作，团队");
   await page.getByRole("button", { name: "保存账号", exact: true }).click();
 
   await expect(rail.getByRole("button", { name: "Muse AI，1 个账号", exact: true })).toBeVisible();
@@ -152,6 +154,7 @@ test("从 Muse AI 添加同邮箱账号后，可通过网站别名精确找到�
   await page.getByLabel("搜索账号", { exact: true }).fill("muse.ai");
   await expect(cards).toHaveCount(1);
   await expect(cards).toContainText("Muse AI");
+  await expect(cards).toContainText("创作 · 团队");
   await expect(cards.locator('img[data-platform="muse"]')).toBeVisible();
 });
 

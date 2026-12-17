@@ -68,6 +68,7 @@ export default function App() {
               <div className="workspace-main">
                 {view === "accounts" ? (
                   <Overview
+                    groupCount={list.groups.length}
                     accounts={accounts}
                     onImport={actions.imports.openFromClipboard}
                     onView={actions.changeView}

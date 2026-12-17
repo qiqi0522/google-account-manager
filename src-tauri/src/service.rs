@@ -13,7 +13,7 @@ use crate::{
     error::{Result, VaultError},
     importer::{self, ImportPreview, ParsedImport},
     local_protection,
-    model::{AccountInput, AccountSummary, MAX_ACCOUNTS},
+    model::{AccountInput, AccountSummary, MAX_ACCOUNTS, normalize_groups},
     platform,
     repository::{RecordWrite, Repository},
     totp::{self, TotpCode},
@@ -265,13 +265,19 @@ impl VaultService {
     }
 
     /// Only the exact snapshot confirmed by the user can be committed through IPC.
-    pub fn commit_preview(&mut self, id: &str, mode: &str, group: &str) -> Result<ImportResult> {
+    pub fn commit_preview(
+        &mut self,
+        id: &str,
+        mode: &str,
+        group: &str,
+        extra_groups: &[String],
+    ) -> Result<ImportResult> {
         if !self.is_preview_current(id) {
             return Err(VaultError::Validation(
                 "导入预览已失效，请重新预览后确认".into(),
             ));
         }
-        self.commit_import(mode, group)
+        self.commit_import(mode, group, extra_groups)
     }
 
     /// Cancel an import without retaining any credentials.
@@ -281,10 +287,16 @@ impl VaultService {
     }
 
     /// Import all valid rows atomically; updates preserve existing management metadata.
-    pub fn commit_import(&mut self, mode: &str, group: &str) -> Result<ImportResult> {
-        if !["skip", "update"].contains(&mode) || group.chars().count() > 40 {
+    fn commit_import(
+        &mut self,
+        mode: &str,
+        group: &str,
+        extra_groups: &[String],
+    ) -> Result<ImportResult> {
+        if !["skip", "update"].contains(&mode) {
             return Err(VaultError::Validation("导入选项无效".into()));
         }
+        let (group, extra_groups) = normalize_groups(group, extra_groups)?;
         let pending = self
             .pending
             .take()
@@ -293,7 +305,7 @@ impl VaultService {
         self.repository
             .connection
             .execute_batch("BEGIN IMMEDIATE")?;
-        let result = self.import_rows(pending.accounts, mode, group);
+        let result = self.import_rows(pending.accounts, mode, &group, &extra_groups);
         match result {
             Ok(result) => {
                 self.repository.connection.execute_batch("COMMIT")?;
@@ -385,6 +397,7 @@ impl VaultService {
         accounts: Vec<AccountInput>,
         mode: &str,
         group: &str,
+        extra_groups: &[String],
     ) -> Result<ImportResult> {
         let mut result = ImportResult::default();
         let mut existing: std::collections::HashMap<_, _> = self
@@ -411,14 +424,16 @@ impl VaultService {
                 // 重复更新只替换凭据，保留用户已经指定的平台及管理字段。
                 account.provider.clone_from(&old.provider);
                 account.group.clone_from(&old.group);
+                account.extra_groups.clone_from(&old.extra_groups);
                 account.notes.clone_from(&old.notes);
                 account.status.clone_from(&old.status);
                 account.favorite = old.favorite;
                 result.updated += 1;
                 old.id.clone()
             } else {
-                if !group.trim().is_empty() {
-                    account.group = group.trim().into();
+                if !group.is_empty() {
+                    account.group = group.into();
+                    account.extra_groups = extra_groups.to_vec();
                 }
                 result.added += 1;
                 Uuid::new_v4().to_string()

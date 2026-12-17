@@ -4,6 +4,7 @@
 @import "./styles-copy.css";
 @import "./styles-cards.css";
 @import "./styles-dialogs.css";
+@import "./styles-groups.css";
 
 /* 大屏：详情面板加宽 */
 @media (min-width: 1600px) {

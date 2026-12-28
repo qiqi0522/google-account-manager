@@ -1,0 +1,444 @@
+/*
+ * 浅色磨砂底、墨黑玻璃和绿色强调色。品牌标志保留原色。
+ * 字体只用系统自带字体：离线桌面程序的 CSP 不允许加载外部字体，
+ * Segoe UI Variable 与微软雅黑 UI 同属 Windows 字体家族，中英混排更协调。
+ */
+:root {
+  --font-text:
+    "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC",
+    sans-serif;
+  --font-display:
+    "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+
+  --ink: #101713;
+  --ink-2: #394740;
+  --muted: #55665d;
+  --faint: #66766e;
+  --line: rgba(19, 46, 34, 0.085);
+  --line-strong: rgba(19, 46, 34, 0.14);
+
+  --canvas: #e4ede9;
+  --glass: rgba(249, 253, 251, 0.54);
+  --glass-border: rgba(255, 255, 255, 0.86);
+  --surface: linear-gradient(145deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.46));
+  --surface-soft: rgba(22, 57, 40, 0.055);
+  --field: rgba(255, 255, 255, 0.68);
+  --popover: rgba(249, 253, 251, 0.88);
+  --frost: blur(22px) saturate(1.35);
+  --graphite: linear-gradient(165deg, #2a322e 0%, #111614 60%, #090d0b);
+  --glint: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+
+  --mint: #78f6ac;
+  --green: #109956;
+  --green-ink: #087343;
+  --focus: var(--green-ink);
+  --accent-soft: #d4f8e3;
+  --accent-ink: #09552f;
+  --focus-halo: rgba(18, 174, 95, 0.19);
+  --attention: #75837e;
+  --inactive: #28332e;
+  --danger: #b43413;
+
+  --radius-xl: 28px;
+  --radius-lg: 22px;
+  --radius-md: 16px;
+  --radius-sm: 12px;
+
+  --shadow-card: 0 1px 3px rgba(12, 39, 26, 0.055), 0 8px 22px -6px rgba(18, 53, 36, 0.09);
+  --shadow-float: 0 14px 44px rgba(11, 38, 24, 0.16), 0 2px 8px rgba(11, 38, 24, 0.06);
+  --shadow-dark: var(--glint), 0 4px 10px rgba(11, 29, 19, 0.15);
+
+  font-family: var(--font-text);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--canvas);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  outline: none;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+button svg {
+  flex-shrink: 0;
+}
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.detail-panel,
+.glow-card,
+.account-card.is-selected {
+  --focus: var(--mint);
+  --attention: #e0ebe4;
+  --inactive: #090d0b;
+}
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+a {
+  color: inherit;
+}
+::selection {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(12, 30, 24, 0.14);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.eyebrow {
+  font-size: 12px;
+  color: var(--muted);
+}
+.dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  flex-shrink: 0;
+}
+.tiny-dot {
+  margin: 0 6px;
+  color: var(--faint);
+}
+.num {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 胶囊标签 */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 5px 11px;
+  background: var(--surface-soft);
+  border-radius: 999px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.pill.positive {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+/* 按钮：主按钮为黑色胶囊，次按钮为白色描边胶囊 */
+.button {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  height: 40px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background 0.18s,
+    border-color 0.18s,
+    box-shadow 0.18s;
+}
+.button.dark {
+  background: var(--graphite);
+  color: #fff;
+  box-shadow: var(--shadow-dark);
+}
+.button.dark:hover:not(:disabled) {
+  background: #2a3630;
+}
+.button.subtle {
+  background: var(--field);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+.button.subtle:hover:not(:disabled) {
+  background: #fff;
+  border-color: rgba(12, 30, 24, 0.22);
+}
+.button.compact {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.button.full {
+  width: 100%;
+}
+.danger-button {
+  background: var(--danger);
+  color: #fff;
+}
+.danger-button:hover:not(:disabled) {
+  background: #952709;
+}
+.text-button {
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font-size: 13px;
+  padding: 6px;
+}
+
+/* 圆形图标按钮 */
+.icon-button {
+  border: 0;
+  background: transparent;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--muted);
+  flex-shrink: 0;
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+.icon-button:hover:not(:disabled) {
+  background: rgba(12, 30, 24, 0.06);
+  color: var(--ink);
+}
+.icon-button.danger,
+.danger {
+  color: var(--danger);
+}
+.icon-button.danger:hover:not(:disabled) {
+  background: var(--surface-soft);
+  color: var(--danger);
+}
+.round-button {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.85);
+  display: inline-grid;
+  place-items: center;
+  color: var(--ink);
+  flex-shrink: 0;
+  transition:
+    background 0.18s,
+    border-color 0.18s;
+}
+.round-button:hover:not(:disabled) {
+  background: #fff;
+  border-color: rgba(12, 30, 24, 0.22);
+}
+.round-button.dark {
+  background: var(--graphite);
+  border-color: var(--ink);
+  color: #fff;
+  box-shadow: var(--glint);
+}
+.round-button.dark:hover:not(:disabled) {
+  background: #2a3630;
+}
+
+/* 品牌图标保留原色，统一放在白色底面上。 */
+.platform-mark {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 30%;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--platform-color, var(--ink-2));
+  background: #fff;
+}
+.platform-logo {
+  display: block;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+.platform-logo.is-round-tile {
+  border-radius: 50%;
+}
+.platform-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.platform-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--platform-color, var(--muted));
+}
+/* 只给读屏软件看的文字 */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.count-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.error-box {
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  color: var(--danger);
+  border: 1px solid var(--line-strong);
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  border-left: 3px solid var(--danger);
+}
+
+/* 主题下拉框（替代原生 select，原生弹出列表无法改样式） */
+.select-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 14px;
+  text-align: left;
+  white-space: nowrap;
+  transition:
+    border-color 0.18s,
+    background 0.18s,
+    box-shadow 0.18s;
+}
+.select-trigger:hover:not(:disabled) {
+  background: #fff;
+  border-color: rgba(12, 30, 24, 0.22);
+}
+.select-trigger > svg:first-child:not(.select-chevron) {
+  color: var(--muted);
+}
+.select-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.select-chevron {
+  color: var(--ink-2);
+  transition: transform 0.18s;
+}
+.select-trigger.is-open {
+  background: #fff;
+  border-color: var(--ink);
+}
+.select-trigger.is-open .select-chevron {
+  transform: rotate(180deg);
+}
+/* 表单里的样式：与输入框同高同圆角 */
+.select-trigger.field {
+  width: 100%;
+  height: 44px;
+  border-radius: 14px;
+  padding: 0 12px 0 14px;
+  background: var(--field);
+}
+.select-trigger.field.is-open,
+.select-trigger.field:focus-visible {
+  background: #fff;
+  border-color: var(--green);
+  box-shadow: 0 0 0 4px var(--focus-halo);
+  outline: none;
+}
+.select-list {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  background: var(--popover);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+  backdrop-filter: var(--frost);
+}
+.select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.select-option.is-active {
+  background: var(--surface-soft);
+}
+.select-option.is-selected {
+  font-weight: 600;
+  color: var(--green-ink);
+}
+.select-option svg {
+  color: var(--green-ink);
+  flex-shrink: 0;
+}

@@ -15,9 +15,11 @@ use crate::{
     local_protection,
     model::{AccountInput, AccountSummary, MAX_ACCOUNTS, normalize_groups},
     platform,
-    repository::{RecordWrite, Repository},
+    repository::Repository,
     totp::{self, TotpCode},
 };
+
+mod import;
 
 const VERIFIER_CONTEXT: &str = "account-vault-header-v1";
 const VERIFIER_TEXT: &[u8] = b"account-vault-verified-v1";
@@ -184,6 +186,16 @@ impl VaultService {
             preview_id: preview_id.clone(),
             source_name: parsed.source_name.clone(),
             valid: parsed.accounts.len(),
+            recovery_count: parsed
+                .accounts
+                .iter()
+                .filter(|a| !a.recovery_email.is_empty())
+                .count(),
+            totp_count: parsed
+                .accounts
+                .iter()
+                .filter(|a| !a.totp_secret.is_empty())
+                .count(),
             duplicates,
             emails: parsed
                 .accounts
@@ -305,7 +317,7 @@ impl VaultService {
         self.repository
             .connection
             .execute_batch("BEGIN IMMEDIATE")?;
-        let result = self.import_rows(pending.accounts, mode, &group, &extra_groups);
+        let result = self.import_rows(pending, mode, &group, &extra_groups);
         match result {
             Ok(result) => {
                 self.repository.connection.execute_batch("COMMIT")?;
@@ -390,74 +402,6 @@ impl VaultService {
         self.key = candidate.key;
         self.cancel_import();
         Ok(rollback.to_string_lossy().into_owned())
-    }
-
-    fn import_rows(
-        &mut self,
-        accounts: Vec<AccountInput>,
-        mode: &str,
-        group: &str,
-        extra_groups: &[String],
-    ) -> Result<ImportResult> {
-        let mut result = ImportResult::default();
-        let mut existing: std::collections::HashMap<_, _> = self
-            .list()?
-            .into_iter()
-            .map(|summary| {
-                (
-                    platform::identity(&summary.provider, &summary.email),
-                    summary,
-                )
-            })
-            .collect();
-        let key = &self.key;
-        let timestamp = now()?;
-        let mut writes = Vec::with_capacity(accounts.len());
-        for mut account in accounts {
-            let identity = platform::identity(&account.provider, &account.email);
-            let old = existing.get(&identity);
-            if old.is_some() && mode == "skip" {
-                result.skipped += 1;
-                continue;
-            }
-            let id = if let Some(old) = old {
-                // 重复更新只替换凭据，保留用户已经指定的平台及管理字段。
-                account.provider.clone_from(&old.provider);
-                account.group.clone_from(&old.group);
-                account.extra_groups.clone_from(&old.extra_groups);
-                account.notes.clone_from(&old.notes);
-                account.status.clone_from(&old.status);
-                account.favorite = old.favorite;
-                result.updated += 1;
-                old.id.clone()
-            } else {
-                if !group.is_empty() {
-                    account.group = group.into();
-                    account.extra_groups = extra_groups.to_vec();
-                }
-                result.added += 1;
-                Uuid::new_v4().to_string()
-            };
-            let plaintext =
-                Zeroizing::new(serde_json::to_vec(&account).log_err(VaultError::Internal)?);
-            writes.push(RecordWrite {
-                id: id.clone(),
-                hash: crypto::email_hash(key, &identity)?,
-                payload: crypto::encrypt(key, &plaintext, &id)?,
-                timestamp,
-            });
-            existing.insert(
-                identity,
-                AccountSummary::from_input(id, &account, timestamp),
-            );
-            if existing.len() > MAX_ACCOUNTS {
-                return Err(VaultError::Validation(
-                    "当前版本最多保存 5000 个账号".into(),
-                ));
-            }
-        }
-        self.repository.save_batch(&writes)?;
-        Ok(result)
     }
 }
 

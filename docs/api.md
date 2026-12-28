@@ -1,6 +1,6 @@
 # 桌面命令接口
 
-版本 0.3.0 · 2026-12-17 · 由项目所有者维护
+版本 0.3.1 · 2026-12-28 · 由项目所有者维护
 
 本项目没有 HTTP 接口。界面通过 Tauri IPC 调用 Rust 命令，命令定义在 `src-tauri/src/commands.rs`，在 `src-tauri/src/lib.rs` 注册。前端只能通过 `src/api/` 中的函数调用（Biome 规则禁止在其他位置导入 `@tauri-apps/api`），`tests/api.test.ts` 校验每个函数的命令名、参数名，以及是否覆盖了全部已注册命令。
 
@@ -45,10 +45,10 @@
 
 | 前端函数 | 命令 | 参数 | 返回 |
 | --- | --- | --- | --- |
-| `previewClipboard()` | `preview_clipboard` | — | `ImportPreview`；剪贴板没有账号时报 `Validation` |
+| `previewClipboard()` | `preview_clipboard` | — | `ImportPreview`；无文字时报 `Validation`，临时占用重试后仍失败时报 `Clipboard` |
 | `detectClipboard()` | `detect_clipboard` | — | `ImportPreview \| null`（后台自动识别，无变化或非账号时为 null） |
 | `isPreviewCurrent(previewId)` | `is_preview_current` | `previewId` | `boolean` |
-| `previewText(text)` | `preview_import` | `text`（四段格式，最多 2 MiB） | `ImportPreview` |
+| `previewText(text)` | `preview_import` | `text`（带标签或两至四段的邮箱账号，最多 2 MiB / 5000 条） | `ImportPreview` |
 | `previewFile()` | `preview_file` | —（弹出系统对话框选 .xlsx / .csv） | `ImportPreview \| null`（取消为 null） |
 | `previewPackage(passphrase)` | `preview_package` | `passphrase` | `ImportPreview \| null`；口令错误报 `Validation` |
 | `cancelImport(previewId)` | `cancel_import` | `previewId`（null 表示当前任何预览） | — |
@@ -88,4 +88,10 @@ Rust 去掉每个名称的首尾空白和空名，按首次出现的顺序精确
 - `commit_import` 仅为新增账号统一指定分组，未指定时保留文件分组。`update` 保留重复账号原有的全部分组。
 - Excel / CSV 导出第 5 列“分组”保留单个名称，第 10 列“格式版本”不变，第 11 列新增“其他分组”（英文表头 `extraGroups`）。无表头导入沿用原有 9 列顺序。
 - “其他分组”可留空或填写 JSON 字符串数组，如 `["常用","项目 A"]`。单元格内容超过 16 KiB 或格式错误时，预览按行报告错误，该行不参与导入。
-- 加密迁移包复用 `AccountInput`。四段剪贴板文本不包含平台或分组。
+- 加密迁移包复用 `AccountInput`。剪贴板账号文本不包含平台或分组。
+
+## 0.3.1 账号文本导入
+
+- `detect_clipboard`、`preview_clipboard` 和 `preview_import` 共用[文本解析规则](user-manual.md#粘贴带标签的账号)。`ImportPreview` 增加 `recoveryCount` 和 `totpCount`，分别统计本次输入的有效记录中包含辅助邮箱、包含 2FA 密钥的条数，均不返回凭据原文。
+- `errors[].line` 是从 1 开始的原文行号。多行账号缺少密码时指向账号起始行。错误记录跳过，确认仍必须匹配当前的 `previewId`。
+- `commit_import` 的 `update` 模式保留简写文本中省略的辅助邮箱和密钥。显式空列、空标签和“无”会清除相应字段。表格与加密迁移包的更新规则不变。

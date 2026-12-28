@@ -17,7 +17,7 @@ export function isPreviewCurrent(previewId: string): Promise<boolean> {
   return call<boolean>("is_preview_current", { previewId });
 }
 
-/** 预览手动粘贴的四段文本。 */
+/** 预览手动粘贴的标签或分隔符文本。 */
 export function previewText(text: string): Promise<ImportPreview> {
   return call<ImportPreview>("preview_import", { text });
 }

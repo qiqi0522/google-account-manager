@@ -32,13 +32,16 @@ impl AutoClipboard {
         sequence != 0 && self.last_sequence != Some(sequence)
     }
 
-    /// Recognize valid four-field accounts; ordinary text and malformed-only batches stay silent.
+    /// Recognize labeled and delimited accounts; ordinary text and malformed-only batches stay silent.
     pub fn inspect(&mut self, sequence: u32, text: &str) -> Option<ParsedImport> {
         if !self.should_read(sequence) {
             return None;
         }
         self.last_sequence = Some(sequence);
-        if text.len() > MAX_IMPORT_BYTES || !text.contains("----") {
+        if text.len() > MAX_IMPORT_BYTES
+            || !text.contains('@')
+            || !(text.contains("----") || text.contains([':', '：', '=', '＝', '\t', '|', '｜']))
+        {
             return None;
         }
         let fingerprint = Some(self.fingerprint(text));
@@ -169,5 +172,27 @@ mod tests {
         let second = monitor.own_copy(RECORD);
         assert!(!monitor.is_latest_copy(first));
         assert!(monitor.is_latest_copy(second));
+    }
+
+    #[test]
+    fn recognizes_labeled_or_short_records_but_ignores_unrelated_text_and_owned_copies() {
+        let mut monitor = AutoClipboard::new();
+        let text = "账号：alice@example.com\n密码：demo-only\n2fa：JBSWY3DPEHPK3PXP";
+        assert!(
+            monitor
+                .inspect(1, "联系人：alice@example.com，时间：12:00")
+                .is_none()
+        );
+        assert!(
+            monitor
+                .inspect(2, "账号：alice@example.com，2fa：123456")
+                .is_none()
+        );
+        assert_eq!(monitor.inspect(3, text).unwrap().accounts.len(), 1);
+        monitor.acknowledge(3, text);
+        assert!(monitor.inspect(4, text).is_none());
+        monitor.own_copy("alice@example.com\tdemo-only");
+        assert!(monitor.inspect(5, "alice@example.com\tdemo-only").is_none());
+        assert!(monitor.inspect(6, "bob@example.com----demo-only").is_some());
     }
 }

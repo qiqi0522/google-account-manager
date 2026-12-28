@@ -210,3 +210,32 @@ fn platform_column_accepts_names_and_aliases_and_blank_means_detect() {
     assert_eq!(parsed.errors[0].line, 5);
     assert!(parsed.errors[0].message.contains("平台"));
 }
+
+#[test]
+fn spreadsheet_credentials_share_aliases_with_labeled_text() {
+    let parsed = parse_rows(vec![
+        (
+            1,
+            vec![
+                "谷歌账号".into(),
+                "Pwd".into(),
+                "Backup Email".into(),
+                "2FA Key".into(),
+            ],
+        ),
+        (
+            2,
+            vec![
+                "alice@example.com".into(),
+                "demo".into(),
+                "".into(),
+                "JBSW Y3DP EHPK 3PXP".into(),
+            ],
+        ),
+    ])
+    .unwrap();
+    assert!(parsed.errors.is_empty());
+    assert_eq!(parsed.accounts.len(), 1);
+    assert_eq!(parsed.accounts[0].totp_secret, "JBSWY3DPEHPK3PXP");
+    assert!(parsed.accounts[0].recovery_email.is_empty());
+}

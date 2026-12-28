@@ -204,7 +204,6 @@ pub async fn update_notes(state: State<'_, SharedVault>, id: String, notes: Stri
 
 #[tauri::command]
 pub async fn preview_clipboard(
-    app: AppHandle,
     state: State<'_, SharedVault>,
     monitor: State<'_, Mutex<AutoClipboard>>,
 ) -> Result<ImportPreview> {
@@ -213,7 +212,9 @@ pub async fn preview_clipboard(
         Ok(())
     })?;
     let sequence = auto_clipboard::sequence_number();
-    let text = Zeroizing::new(app.clipboard().read_text().log_err(VaultError::Clipboard)?);
+    let text = tauri::async_runtime::spawn_blocking(private_clipboard::read_import_text)
+        .await
+        .log_err(VaultError::Internal)??;
     let preview = access(&state, |vault| vault.preview(&text))?;
     if sequence == auto_clipboard::sequence_number() {
         monitor

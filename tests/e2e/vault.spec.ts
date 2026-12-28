@@ -96,13 +96,15 @@ async function installBridge(page: Page, seeded = false) {
             if (command === "restore_vault") return null;
             if (command === "list_accounts") return records;
             if (command === "preview_clipboard" || command === "preview_import") {
-              if (clipboardFailure) throw { code: "Clipboard" };
+              if (clipboardFailure && command === "preview_clipboard") throw { code: "Clipboard" };
               return {
                 previewId: "fixture-preview",
                 valid: 2,
                 duplicates: 0,
                 emails: ["alice@example.com", "bob@example.com"],
-                errors: [{ line: 3, message: "需要四段格式" }],
+                recoveryCount: 0,
+                totpCount: 1,
+                errors: [{ line: 3, message: "缺少登录密码" }],
               };
             }
             if (command === "commit_import") {
@@ -501,4 +503,36 @@ test("分组筛选仅显示组内详情，新账号预选当前分组，超长�
   await dialog.getByLabel("分组", { exact: true }).fill("甲".repeat(41));
   await expect(dialog.getByRole("alert")).toContainText("40");
   await expect(dialog.getByRole("button", { name: "保存账号" })).toBeDisabled();
+});
+
+test("导入支持标签提示，剪贴板失败后可手动预览，未确认不保存", async ({ page }) => {
+  await installBridge(page);
+  await page.goto("/");
+  await waitForWorkspace(page);
+  await page.evaluate(() => {
+    (window as unknown as { __testFailClipboard: () => void }).__testFailClipboard();
+  });
+  await page.getByRole("button", { name: "从剪贴板导入", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("alert")).toContainText("剪贴板");
+  await expect(dialog).toContainText("辅助邮箱和 2FA 密钥可省略");
+  await expect(dialog).toContainText("账号：");
+  await dialog.getByRole("button", { name: "手动粘贴文本" }).click();
+  const area = dialog.getByRole("textbox", { name: "账号文本" });
+  await area.fill(
+    "账号：alice@example.com\n密码：demo-only\n2fa：JBSWY3DPEHPK3PXP\n账号：bob@example.com，密码：demo-2",
+  );
+  await dialog.getByRole("button", { name: "检查并预览" }).click();
+  await expect(dialog).toContainText("辅助邮箱 0 条");
+  await expect(dialog).toContainText("2FA 密钥 1 条");
+  await expect(dialog).not.toContainText("demo-only");
+  await expect(dialog).not.toContainText("JBSWY3DPEHPK3PXP");
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "确认导入 2 条" })).toBeEnabled();
+  await dialog.getByRole("button", { name: "取消", exact: true }).click();
+  const calls = await page.evaluate(
+    () => (window as unknown as { __testCalls: string[] }).__testCalls,
+  );
+  expect(calls).toContain("preview_import");
+  expect(calls).not.toContain("commit_import");
 });

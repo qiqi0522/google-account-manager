@@ -3,6 +3,32 @@ use crate::{
     error::{Result, VaultError},
 };
 
+/// 手动导入要区分非文本与临时占用，直接使用插件底层的类型化错误。
+pub fn read_import_text() -> Result<zeroize::Zeroizing<String>> {
+    read_with_retry(|| arboard::Clipboard::new()?.get_text())
+}
+
+fn read_with_retry(
+    mut read: impl FnMut() -> std::result::Result<String, arboard::Error>,
+) -> Result<zeroize::Zeroizing<String>> {
+    for delay in [0, 45, 100] {
+        if delay != 0 {
+            std::thread::sleep(std::time::Duration::from_millis(delay));
+        }
+        match read() {
+            Ok(text) => return Ok(zeroize::Zeroizing::new(text)),
+            Err(arboard::Error::ContentNotAvailable) => {
+                return Err(VaultError::Validation(
+                    "剪贴板中没有文字，请复制账号文本或选择“手动粘贴文本”".into(),
+                ));
+            }
+            Err(arboard::Error::ClipboardOccupied) => continue,
+            Err(_) => return Err(VaultError::Clipboard),
+        }
+    }
+    Err(VaultError::Clipboard)
+}
+
 /// 把复制的账号资料写入系统剪贴板，并在 Windows 上标记为“不参与剪贴板监视”。
 ///
 /// 带 `ExcludeClipboardContentFromMonitorProcessing` 格式的内容不会进入 Win+V 剪贴板历史，
@@ -44,5 +70,40 @@ mod tests {
         let mut clipboard = arboard::Clipboard::new().unwrap();
         assert_eq!(clipboard.get_text().unwrap(), "fictional-password-only");
         clipboard.clear().unwrap();
+    }
+}
+
+#[cfg(test)]
+mod read_tests {
+    use super::*;
+
+    #[test]
+    fn manual_import_retries_busy_clipboards_without_using_the_system_clipboard() {
+        let mut attempts = 0;
+        let result = read_with_retry(|| {
+            attempts += 1;
+            if attempts < 3 {
+                Err(arboard::Error::ClipboardOccupied)
+            } else {
+                Ok("fixture text".to_string())
+            }
+        });
+        assert_eq!(attempts, 3);
+        assert_eq!(&**result.unwrap(), "fixture text");
+    }
+
+    #[test]
+    fn empty_or_nontext_clipboards_are_distinct_from_a_permanently_busy_clipboard() {
+        let nontext = read_with_retry(|| Err(arboard::Error::ContentNotAvailable));
+        assert!(
+            matches!(nontext, Err(VaultError::Validation(message)) if message.contains("没有文字"))
+        );
+        let mut attempts = 0;
+        let busy = read_with_retry(|| {
+            attempts += 1;
+            Err(arboard::Error::ClipboardOccupied)
+        });
+        assert_eq!(attempts, 3);
+        assert!(matches!(busy, Err(VaultError::Clipboard)));
     }
 }

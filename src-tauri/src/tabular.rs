@@ -162,10 +162,6 @@ fn column(name: &str) -> Option<usize> {
         .to_lowercase()
         .replace([' ', '_', '-', '\u{feff}'], "");
     Some(match name.as_str() {
-        "邮箱" | "账号" | "谷歌邮箱" | "账号邮箱" | "email" | "account" => 0,
-        "密码" | "登录密码" | "password" => 1,
-        "备用邮箱" | "辅助邮箱" | "recoveryemail" | "recovery" => 2,
-        "2fa密钥" | "二步验证密钥" | "totpsecret" | "secret" | "2fa" => 3,
         "分组" | "group" => 4,
         "状态" | "status" => 5,
         "备注" | "notes" | "note" => 6,
@@ -173,7 +169,7 @@ fn column(name: &str) -> Option<usize> {
         "平台" | "provider" => 8,
         "格式版本" | "formatversion" => 9,
         "其他分组" | "extragroups" => 10,
-        _ => return None,
+        _ => return crate::importer::credential_column(&name),
     })
 }
 
@@ -208,12 +204,7 @@ fn parse_rows(rows: Rows) -> Result<ParsedImport> {
     if records.len() > MAX_ACCOUNTS {
         return Err(invalid("每次最多导入 5000 条记录"));
     }
-    let mut parsed = ParsedImport {
-        source_name: None,
-        accounts: vec![],
-        errors: vec![],
-        duplicates: 0,
-    };
+    let mut parsed = ParsedImport::default();
     let mut seen = HashSet::new();
     for (line, row) in records {
         match parse_account(&row, &mapping) {

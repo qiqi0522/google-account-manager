@@ -190,17 +190,27 @@ input[type="checkbox"] {
   font-size: 13px;
 }
 .format-example {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 6px 12px;
   padding: 12px 14px;
   border-radius: 14px;
   background: var(--surface-soft);
   font-size: 13px;
+  line-height: 1.6;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
-.format-example span {
-  color: var(--muted);
-  font-family: Consolas, "Cascadia Mono", monospace;
-  margin: 0 4px;
+.format-example > span {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.import-hint {
+  margin: 8px 0 0;
+}
+.import-counts {
+  margin: 0 0 10px;
 }
 .import-actions {
   display: flex;

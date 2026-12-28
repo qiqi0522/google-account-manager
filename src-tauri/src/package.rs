@@ -211,10 +211,8 @@ pub fn open(bytes: &[u8], passphrase: &str) -> Result<ParsedImport> {
 /// 迁移包来自本软件，但仍按手工输入的标准逐条校验；序号从 1 开始，对应导出时的顺序。
 fn validate_accounts(accounts: Vec<AccountInput>) -> ParsedImport {
     let mut parsed = ParsedImport {
-        source_name: None,
         accounts: Vec::with_capacity(accounts.len()),
-        errors: vec![],
-        duplicates: 0,
+        ..ParsedImport::default()
     };
     let mut seen = HashSet::new();
     for (index, account) in accounts.into_iter().enumerate() {

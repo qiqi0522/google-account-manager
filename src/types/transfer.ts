@@ -5,6 +5,9 @@ export interface ImportPreview {
   previewId: string;
   sourceName?: string | null;
   valid: number;
+  /** 有效记录中已识别的可选字段数量，不传回辅助邮箱或密钥原文。 */
+  recoveryCount?: number;
+  totpCount?: number;
   duplicates: number;
   emails: string[];
   /** 与 emails 一一对应的平台 ID。 */

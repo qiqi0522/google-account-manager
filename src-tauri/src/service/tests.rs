@@ -341,3 +341,52 @@ fn platforms_are_detected_from_email_unless_chosen_and_notes_change_alone() {
     ));
     assert!(vault.set_notes("missing", String::new()).is_err());
 }
+
+#[test]
+fn labeled_preview_is_private_and_omitted_credentials_survive_partial_updates() {
+    let (_folder, mut vault) = new_vault();
+    let preview = vault.preview("账号：alice@example.com\n密码：demo-only\n辅助邮箱：backup@example.com\n2FA：JBSWY3DPEHPK3PXP").unwrap();
+    assert_eq!(preview.valid, 1);
+    assert!(vault.list().unwrap().is_empty());
+    let public = serde_json::to_string(&preview).unwrap();
+    assert!(public.contains(r#""recoveryCount":1"#));
+    assert!(public.contains(r#""totpCount":1"#));
+    for private in ["demo-only", "backup@example.com", "JBSWY3DPEHPK3PXP"] {
+        assert!(!public.contains(private));
+    }
+    vault
+        .commit_preview(&preview.preview_id, "skip", "工作", &[])
+        .unwrap();
+    let id = vault.list().unwrap()[0].id.clone();
+    vault.preview("alice@example.com----replaced").unwrap();
+    vault.commit_import("update", "", &[]).unwrap();
+    let updated = vault.get(&id).unwrap();
+    assert_eq!(updated.password, "replaced");
+    assert_eq!(updated.recovery_email, "backup@example.com");
+    assert_eq!(updated.totp_secret, "JBSWY3DPEHPK3PXP");
+    vault
+        .preview("邮箱：alice@example.com，密码：demo，2FA：无")
+        .unwrap();
+    vault.commit_import("update", "", &[]).unwrap();
+    let cleared = vault.get(&id).unwrap();
+    assert_eq!(cleared.recovery_email, "backup@example.com");
+    assert!(cleared.totp_secret.is_empty());
+    assert_eq!(cleared.group, "工作");
+}
+
+#[test]
+fn partial_updates_within_one_batch_use_the_preceding_record() {
+    let (_folder, mut vault) = new_vault();
+    vault
+        .preview(&format!(
+            "{TEST_RECORD}\n账号：alice@example.com 密码：new-demo-only\n"
+        ))
+        .unwrap();
+    let result = vault.commit_import("update", "", &[]).unwrap();
+    assert_eq!((result.added, result.updated), (1, 1));
+    let id = vault.list().unwrap()[0].id.clone();
+    let account = vault.get(&id).unwrap();
+    assert_eq!(account.password, "new-demo-only");
+    assert_eq!(account.totp_secret, "JBSWY3DPEHPK3PXP");
+    assert_eq!(account.recovery_email, "backup@example.com");
+}

@@ -1,5 +1,12 @@
 # 更新记录
 
+## [0.3.1] - 2026-12-28
+
+### 依赖与兼容性
+
+- 将 Linux 单实例插件依赖的 `zbus` 和 `zbus_macros` 更新至 5.19.1，修复 [RUSTSEC-2026-0724](https://github.com/RustSec/advisory-db/blob/main/crates/zbus/RUSTSEC-2026-0724.md) 指出的 D-Bus 连接问题。
+- 将 GTK 间接依赖 `field-offset` 从已撤回的 0.3.6 升至 0.3.8。Windows x64 使用的依赖、界面和数据格式均与 0.3.0 一致。
+
 ## [0.3.0] - 2026-12-17
 
 ### 新增

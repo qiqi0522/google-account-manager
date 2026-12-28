@@ -1,6 +1,6 @@
 # 本地验证报告
 
-当前版本 0.3.0 · 2026-12-17 · [查看本次验证](#v030)
+当前版本 0.3.1 · 2026-12-28 · [查看本次验证](#v031)
 
 ## 0.1.4 历史验证
 
@@ -134,3 +134,12 @@
 - Edge 使用模拟桌面接口，在 1440×960、1360×880 和 1080×720 尺寸下检查界面。截图使用虚构账号和测试验证码。
 - npm 依赖审计未发现漏洞。Cargo 审计通过，仍有 chrono、zbus_names、zvariant 和 zvariant_derive 四项上游停止维护警告。
 - Windows x64 主程序和 NSIS 安装包构建成功。安装与回退步骤见[部署说明](deploy.md)。
+
+<a id="v031"></a>
+## 0.3.1 依赖审计修复（2026-12-28）
+
+- 在 v0.3.0 标签和本机复现 [Rust 依赖审计失败](https://github.com/qiqi0522/google-account-manager/actions/runs/52309873362/job/161777497431)。[RUSTSEC-2026-0724](https://github.com/RustSec/advisory-db/blob/main/crates/zbus/RUSTSEC-2026-0724.md) 命中 `zbus 5.19.0`，另有 `field-offset 0.3.6` 已撤回的警告。
+- 更新至 `zbus 5.19.1`、`zbus_macros 5.19.1` 和 `field-offset 0.3.8` 后，原有 `cargo audit --file src-tauri/Cargo.lock` 命令通过。仍有 chrono、zbus_names、zvariant 和 zvariant_derive 四项上游停止维护警告。npm 审计未发现漏洞。
+- 对比 v0.3.0 和本版的 `cargo tree --locked --target x86_64-pc-windows-msvc`，Windows 目标未引入上述三项变更。跨平台依赖树中已解析到新版本。
+- Biome、TypeScript、版本一致性、密钥扫描、Rust 格式和 Clippy 检查通过。Vitest 58 项、Rust 60 项、Playwright 26 项通过。按项目设置跳过 1 项会改写本机剪贴板的测试。
+- Windows x64 主程序和 NSIS 安装包构建成功，文件版本均为 0.3.1。使用 Edge 和模拟桌面接口对构建后的前端再运行 26 项 Playwright 测试，全部通过。核对安装包的步骤见[部署说明](deploy.md)。
